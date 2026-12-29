@@ -10,9 +10,11 @@ Minecraft skinin, webcam'inle hareket eder. Kendi karakterinle yayın aç, gör�
 
 ## Kurulum
 
-[Releases](../../releases) kısmından `Tenkis-MCTuber-Setup` dosyasını indirip aç. Windows 10 ya da 11, bir webcam ve ağzı sesinle oynatmak istersen mikrofon yeter.
+[Releases](../../releases) kısmından bilgisayarına uygun dosyayı indir. Bir webcam, ağzı sesinle oynatmak istersen bir de mikrofon yeter. Uygulama imzalı olmadığı için bilgisayarın ilk açılışta uyarabilir.
 
-Uygulama imzalı olmadığı için Windows "bilinmeyen yayımcı" diyebilir. **Ek bilgi**, sonra **Yine de çalıştır** de.
+- **Windows 10 ya da 11**: `Tenkis-MCTuber-Setup-….exe` dosyasını aç. Uyarı çıkarsa **Ek bilgi**, sonra **Yine de çalıştır** de.
+- **Mac, macOS 13 ve üstü, Apple çipli ya da Intel**: `Tenkis-MCTuber-…-mac.dmg` dosyasını aç, uygulamayı **Uygulamalar**'a sürükle. Aç ve çıkan uyarıyı **Bitti** ile kapat. Sonra **Sistem Ayarları → Gizlilik ve Güvenlik**'e gir, aşağı inip **Yine de Aç** de. Bu yalnızca bir kez gerekir. Mac sorunca kameraya ve mikrofona izin ver.
+- **Linux, 64 bit Intel ya da AMD**: `Tenkis-MCTuber-…-linux.AppImage` dosyasına program olarak çalışma izni ver (dosyanın özelliklerinden ya da `chmod +x` ile), sonra aç.
 
 ## Hızlı başlangıç
 
@@ -24,16 +26,16 @@ Uygulama imzalı olmadığı için Windows "bilinmeyen yayımcı" diyebilir. **E
 ## Karakteri yayına ya da görüşmeye eklemek
 
 1. **OBS ya da Streamlabs, Tarayıcı kaynağı olarak (yayın için en iyisi):** **Yayın** bölümünde **Kopyala**'ya bas. OBS'te *Kaynaklar → + → Tarayıcı*'yı seç, adresi yapıştır (çoğu zaman `http://127.0.0.1:8420/overlay`) ve boyutu tuvalinle aynı yap, örneğin 1920 × 1080. Arka planı saydam gelir. MCTuber'da **OBS bağlı** yazısı çıkar.
-2. **Discord, Zoom ya da Teams, kameran olarak:** **Yayın** bölümünde bir kez **Kamerayı kur**'a bas, sonra görüşmede kamera olarak *Tenki's MCTuber*'ı seç. Bunun için OBS gerekmez.
+2. **Discord, Zoom ya da Teams, kameran olarak:** Windows'ta **Yayın** bölümünde bir kez **Kamerayı kur**'a bas, sonra görüşmede kamera olarak *Tenki's MCTuber*'ı seç. Bunun için OBS gerekmez. Mac ve Linux'ta karakteri yukarıdaki gibi OBS'e ekle, OBS'te *Sanal Kamerayı Başlat*'a bas ve görüşmede OBS'in kamerasını seç.
 3. **Pencere paylaşabilen her uygulama:** **Çıkış penceresi**'ne bas ve o pencereyi paylaş. İçinde yalnızca karakter olur, arka plan seçmediysen yeşil görünür. OBS'te yeşili *Chroma Key* filtresiyle kaldırabilirsin.
 
 Yayında ya da görüşmede MCTuber açık kalsın, takibi o yapıyor. Diğer pencerelerin, tam ekran oyunun bile arkasında durabilir.
 
-Ayarların, skinin ve yüzlerin `%APPDATA%\Tenki's MCTuber` klasöründe durur. **Yayın** bölümündeki **Yedek** kısmında **Dosyaya kaydet** dersen hepsi tek dosyaya girer. Onu saklayabilir ya da başka bilgisayarda açabilirsin. Arka plan resmi dosyaya girmez.
+Ayarların, skinin ve yüzlerin Windows'ta `%APPDATA%\Tenki's MCTuber`, Mac'te `~/Library/Application Support/Tenki's MCTuber`, Linux'ta `~/.config/Tenki's MCTuber` klasöründe durur. **Yayın** bölümündeki **Yedek** kısmında **Dosyaya kaydet** dersen hepsi tek dosyaya girer. Onu saklayabilir ya da başka bilgisayarda açabilirsin. Arka plan resmi dosyaya girmez.
 
 ## Kamera çıkışı
 
-**Yayın** bölümündeki **Kamerayı kur** düğmesi, bilgisayarına *Tenki's MCTuber* adında ayrı bir kamera ekler. Windows bir kez yönetici izni ister. Sonra OBS, Discord ya da Zoom'da kamera olarak onu seç. Uygulama açık olmalı. Kamerayı kimse kullanmıyorken bilgisayarı yormaz.
+Bu kısım Windows içindir. **Yayın** bölümündeki **Kamerayı kur** düğmesi, bilgisayarına *Tenki's MCTuber* adında ayrı bir kamera ekler. Windows bir kez yönetici izni ister. Sonra OBS, Discord ya da Zoom'da kamera olarak onu seç. Uygulama açık olmalı. Kamerayı kimse kullanmıyorken bilgisayarı yormaz.
 
 - OBS'te saydam arka plan için kaynağın özelliklerinde *Çözünürlük/FPS Türü*'nü *Özel*, *Video Formatı*'nı *ARGB* yap.
 - Kamerayı aynı bölümden kaldırabilirsin. Uygulamayı kaldırırken de kalkar, Windows yine izin ister.
@@ -45,7 +47,7 @@ Ayarların, skinin ve yüzlerin `%APPDATA%\Tenki's MCTuber` klasöründe durur. 
 
 **Takip** kısmında **Kamera ayarı**'nı **Tüm vücut** yap, tüm vücudun kamerada görünsün. Ortala ve Kaydet artık 3'ten geri sayar, yerini almaya vaktin olur. Karakter geç kalıyorsa **Algı hassasiyeti**'ni yükselt, titriyorsa düşür.
 
-**Kaydet**, karakteri ve arka planı birlikte `Videolar\Tenki's MCTuber` klasörüne kaydeder. Yatay ya da dikey çekebilirsin. Arka plan Şeffaf ise video da şeffaf olur.
+**Kaydet**, karakteri ve arka planı birlikte videolarının içindeki `Tenki's MCTuber` klasörüne kaydeder (Mac'te *Filmler*). Yatay ya da dikey çekebilirsin. Arka plan Şeffaf ise video da şeffaf olur.
 
 ## Hazır video kullanma
 
@@ -81,11 +83,11 @@ Kameranın sabit durduğu videolar en iyisidir. Bacakların da oynaması için t
 
 ## Tuşlar
 
-`C` ortalar, `H` menüyü gizler ya da gösterir, `Ctrl+F` ayarlarda arar, `0`–`9` duruşları açar, `Ctrl+Z` yüz editöründe geri alır. Karakteri sürükleyerek çevir, `Shift` ile sürükleyerek taşı, tekerlekle yakınlaştır, çift tıklayarak sıfırla.
+`C` ortalar, `H` menüyü gizler ya da gösterir, `Ctrl+F` ayarlarda arar, `0`–`9` duruşları açar, `Ctrl+Z` yüz editöründe geri alır. Mac'te `Ctrl` yerine `⌘` kullan. Karakteri sürükleyerek çevir, `Shift` ile sürükleyerek taşı, tekerlekle yakınlaştır, çift tıklayarak sıfırla.
 
 ## Sorun olursa
 
-- **Kamera açılmıyor**: onu kullanan diğer uygulamaları kapat. DroidCam gibi telefon kameralarında önce telefondaki uygulamayı bağla, sonra Takip kısmından seç.
+- **Kamera açılmıyor**: onu kullanan diğer uygulamaları kapat. Mac'te *Sistem Ayarları → Gizlilik ve Güvenlik → Kamera* kısmında uygulamaya izin verildiğine de bak. DroidCam gibi telefon kameralarında önce telefondaki uygulamayı bağla, sonra Takip kısmından seç.
 - **Yavaş çalışıyor**: Yayın kısmından **Hızlı mod**'u aç. Bu mod **Kol modeli**'ni de **Hafif** yapar: daha az yorar ama çömelmeyi ve kolları biraz daha az hassas görür. İstersen Takip kısmındaki kol ayarlarından geri alabilirsin.
 - **Karakter ya da bacakları yamuk duruyor**: düz dur ve `C`'ye bas.
 
@@ -95,7 +97,7 @@ Kamera görüntün ve sesin bilgisayarından çıkmaz. Uygulama interneti yalnı
 
 ## Kaynak koddan çalıştırma
 
-[Node.js](https://nodejs.org/) 22 ya da üstü gerekir. `start.bat` dosyasına çift tıkla ya da klasörde `npm install`, sonra `npm start` yaz. Yalnızca Windows'ta denendi.
+[Node.js](https://nodejs.org/) 22 ya da üstü gerekir. `start.bat` dosyasına çift tıkla ya da klasörde `npm install`, sonra `npm start` yaz. Mac ve Linux sürümlerini [GitHub Actions](.github/workflows/build.yml) üretip deniyor.
 
 ## Yapan
 

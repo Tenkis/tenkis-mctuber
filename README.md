@@ -10,9 +10,11 @@ Your Minecraft skin, moved by your webcam. Stream, join calls or make videos as 
 
 ## Install
 
-Download `Tenkis-MCTuber-Setup` from [Releases](../../releases) and open it. Windows 10 or 11, a webcam, and a microphone if you want your voice to move the mouth.
+Download the file for your computer from [Releases](../../releases). You also need a webcam, and a microphone if you want your voice to move the mouth. The app isn't signed, so your computer may warn you the first time.
 
-Windows may say the app is from an unknown publisher, because it isn't signed. Choose **More info**, then **Run anyway**.
+- **Windows 10 or 11**: open `Tenkis-MCTuber-Setup-….exe`. If a warning shows up, choose **More info**, then **Run anyway**.
+- **Mac, macOS 13 or newer, Apple chip or Intel**: open `Tenkis-MCTuber-…-mac.dmg` and drag the app into **Applications**. Open it and close the warning with **Done**. Then go to **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. This is needed only once. Allow the camera and the microphone when the Mac asks.
+- **Linux, 64-bit Intel or AMD**: allow `Tenkis-MCTuber-…-linux.AppImage` to run as a program (in the file's properties, or with `chmod +x`), then open it.
 
 ## Quick start
 
@@ -24,16 +26,16 @@ Windows may say the app is from an unknown publisher, because it isn't signed. C
 ## Getting your character into a stream or call
 
 1. **OBS or Streamlabs, as a Browser source (best for streams):** press **Copy** in the **Stream** section. In OBS choose *Sources → + → Browser*, paste the address (usually `http://127.0.0.1:8420/overlay`) and set the size of your canvas, such as 1920 × 1080. The background is transparent. MCTuber then shows **OBS connected**.
-2. **Discord, Zoom or Teams, as your camera:** press **Set up the camera** in the **Stream** section once, then choose *Tenki's MCTuber* as the camera in the call. You don't need OBS for this.
+2. **Discord, Zoom or Teams, as your camera:** on Windows, press **Set up the camera** in the **Stream** section once, then choose *Tenki's MCTuber* as the camera in the call. You don't need OBS for this. On Mac and Linux, add the character to OBS as above, press *Start Virtual Camera* in OBS and choose the OBS camera in the call.
 3. **Anything that can share a window:** press **Output window** and share that window. It shows only the character, on green if you haven't chosen a background. In OBS, a *Chroma Key* filter takes the green away.
 
 Keep MCTuber open while you stream or talk: it does the tracking. It may stay behind other windows, even behind a full-screen game.
 
-Your settings, skin and faces are kept in `%APPDATA%\Tenki's MCTuber`. **Save to file** under **Backup** in the **Stream** section puts them in one file, to keep or to open on another computer. The background picture is not in it.
+Your settings, skin and faces are kept in `%APPDATA%\Tenki's MCTuber` on Windows, `~/Library/Application Support/Tenki's MCTuber` on Mac and `~/.config/Tenki's MCTuber` on Linux. **Save to file** under **Backup** in the **Stream** section puts them in one file, to keep or to open on another computer. The background picture is not in it.
 
 ## Camera output
 
-**Set up the camera** in the **Stream** section adds a camera of its own to your computer, called *Tenki's MCTuber*. Windows asks for administrator permission once. Then choose it as the camera in OBS, Discord or Zoom. The app has to be open. While nobody uses the camera, it costs nothing.
+This part is for Windows. **Set up the camera** in the **Stream** section adds a camera of its own to your computer, called *Tenki's MCTuber*. Windows asks for administrator permission once. Then choose it as the camera in OBS, Discord or Zoom. The app has to be open. While nobody uses the camera, it costs nothing.
 
 - For a transparent background in OBS, set *Resolution/FPS Type* to *Custom* and *Video Format* to *ARGB* in the source's properties.
 - You can remove the camera in the same section. Uninstalling the app removes it too, and Windows asks for permission again.
@@ -45,7 +47,7 @@ Your settings, skin and faces are kept in `%APPDATA%\Tenki's MCTuber`. **Save to
 
 In **Tracking**, set **Camera mode** to **Full body** and keep your whole body in view. Center and Record then count down from 3, so you have time to get into place. If the character feels slow, raise **Tracking sensitivity**. If it shakes, lower it.
 
-**Record** saves a video with the character and the background to `Videos\Tenki's MCTuber`, landscape or portrait. With the background set to None, the video is transparent.
+**Record** saves a video with the character and the background to the folder `Tenki's MCTuber` in your videos (*Movies* on a Mac), landscape or portrait. With the background set to None, the video is transparent.
 
 ## Using a recorded video
 
@@ -91,11 +93,13 @@ A camera that doesn't move works best. For the legs to move, the video must show
 | `Ctrl+Z` | Undo in the face editor |
 | Right click, `Alt`+click | In the face editor: erase, pick a colour |
 
+On a Mac, use `⌘` instead of `Ctrl`.
+
 On the character: drag to turn, `Shift` and drag to move, scroll to zoom, double-click to reset.
 
 ## Problems
 
-- **The camera doesn't open**: close other apps that use it. With a phone camera such as DroidCam, connect its app first, then choose it in Tracking.
+- **The camera doesn't open**: close other apps that use it. On a Mac, also check that the app is allowed under *System Settings → Privacy & Security → Camera*. With a phone camera such as DroidCam, connect its app first, then choose it in Tracking.
 - **It runs slowly**: turn on **Fast mode** in Stream. It also picks the light **Arm model**, which takes less time but sees squats and arms a little less exactly; you can change it back in Tracking, under the arm settings.
 - **The character or its legs look crooked**: stand straight and press `C`.
 
@@ -112,7 +116,7 @@ npm install
 npm start
 ```
 
-`npm test` runs the tests, `npm run camera` builds the small helper in `camera` after its source changed, `npm run dist` builds the installer (keep the folder path short, or Windows stops the build). Only Windows has been tested.
+`npm test` runs the tests, `npm run camera` builds the small helper in `camera` after its source changed, `npm run dist` builds the installer (keep the folder path short, or Windows stops the build). The Mac and Linux versions are built and tried out by [GitHub Actions](.github/workflows/build.yml).
 
 ## Credits
 
