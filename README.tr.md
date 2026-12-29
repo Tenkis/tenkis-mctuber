@@ -21,7 +21,15 @@ Uygulama imzalı olmadığı için Windows "bilinmeyen yayımcı" diyebilir. **E
 3. **Takip**: masa başında oturuyorsan **VTuber**'ı, kameraya yakın ayaktaysan **Ayakta**'yı, bacakların da oynasın istiyorsan **Tüm vücut**'u seç. Her biri kendi kamerasını, hassasiyetini ve kadrajını hatırlar.
 4. **Yayın**: adresi kopyala, OBS'e Tarayıcı kaynağı olarak ekle. Arka planı şeffaf gelir.
 
-Görüşmelerde **Kamera çıkışı**nı kur ya da çıkış penceresini paylaş.
+## Karakteri yayına ya da görüşmeye eklemek
+
+1. **OBS ya da Streamlabs, Tarayıcı kaynağı olarak (yayın için en iyisi):** **Yayın** bölümünde **Kopyala**'ya bas. OBS'te *Kaynaklar → + → Tarayıcı*'yı seç, adresi yapıştır (çoğu zaman `http://127.0.0.1:8420/overlay`) ve boyutu tuvalinle aynı yap, örneğin 1920 × 1080. Arka planı saydam gelir. MCTuber'da **OBS bağlı** yazısı çıkar.
+2. **Discord, Zoom ya da Teams, kameran olarak:** **Yayın** bölümünde bir kez **Kamerayı kur**'a bas, sonra görüşmede kamera olarak *Tenki's MCTuber*'ı seç. Bunun için OBS gerekmez.
+3. **Pencere paylaşabilen her uygulama:** **Çıkış penceresi**'ne bas ve o pencereyi paylaş. İçinde yalnızca karakter olur, arka plan seçmediysen yeşil görünür. OBS'te yeşili *Chroma Key* filtresiyle kaldırabilirsin.
+
+Yayında ya da görüşmede MCTuber açık kalsın, takibi o yapıyor. Diğer pencerelerin, tam ekran oyunun bile arkasında durabilir.
+
+Ayarların, skinin ve yüzlerin `%APPDATA%\Tenki's MCTuber` klasöründe durur. **Yayın** bölümündeki **Yedek** kısmında **Dosyaya kaydet** dersen hepsi tek dosyaya girer. Onu saklayabilir ya da başka bilgisayarda açabilirsin. Arka plan resmi dosyaya girmez.
 
 ## Kamera çıkışı
 

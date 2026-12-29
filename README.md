@@ -21,7 +21,15 @@ Windows may say the app is from an unknown publisher, because it isn't signed. C
 3. **Tracking**: choose **VTuber** when you sit at your desk, **Standing** when you stand close to the camera, or **Full body** to move your legs too. Each keeps its own camera, sensitivity and view.
 4. **Stream**: copy the address and add it to OBS as a Browser source. The background is transparent.
 
-For calls, set up the **camera output**, or open the output window and share it.
+## Getting your character into a stream or call
+
+1. **OBS or Streamlabs, as a Browser source (best for streams):** press **Copy** in the **Stream** section. In OBS choose *Sources → + → Browser*, paste the address (usually `http://127.0.0.1:8420/overlay`) and set the size of your canvas, such as 1920 × 1080. The background is transparent. MCTuber then shows **OBS connected**.
+2. **Discord, Zoom or Teams, as your camera:** press **Set up the camera** in the **Stream** section once, then choose *Tenki's MCTuber* as the camera in the call. You don't need OBS for this.
+3. **Anything that can share a window:** press **Output window** and share that window. It shows only the character, on green if you haven't chosen a background. In OBS, a *Chroma Key* filter takes the green away.
+
+Keep MCTuber open while you stream or talk: it does the tracking. It may stay behind other windows, even behind a full-screen game.
+
+Your settings, skin and faces are kept in `%APPDATA%\Tenki's MCTuber`. **Save to file** under **Backup** in the **Stream** section puts them in one file, to keep or to open on another computer. The background picture is not in it.
 
 ## Camera output
 
