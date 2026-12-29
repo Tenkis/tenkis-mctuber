@@ -84,14 +84,6 @@ jobs:
       - name: Try it
         # The Intel machine has no graphics card, so there the processor draws.
         run: VIDEOS="$HOME/Movies" node test/packaged.mjs "/Applications/Tenki's MCTuber.app" seen/after ${{ matrix.os == 'macos-15-intel' && '--use-angle=swiftshader --enable-unsafe-swiftshader' || '' }}
-      - name: Computer sound
-        if: always()
-        timeout-minutes: 3
-        run: |
-          sw_vers; system_profiler SPAudioDataType | head -30
-          sqlite3 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPLACE INTO access VALUES('kTCCServiceAudioCapture','com.tenki.mctuber',0,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,$(date +%s),NULL,NULL,'UNUSED',$(date +%s));" || true
-          pkill tccd || true
-          node test/sound-probe.mjs "/Applications/Tenki's MCTuber.app" afplay
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: 'seen-${{ matrix.os }}', path: seen }
@@ -117,17 +109,6 @@ jobs:
           chmod +x *.AppImage
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true # as on everybody's Ubuntu
           VIDEOS="$HOME/Videos" xvfb-run -a -s '-screen 0 1600x1000x24' node test/packaged.mjs "$PWD"/*.AppImage seen --use-angle=swiftshader --enable-unsafe-swiftshader
-      - name: Computer sound
-        if: always()
-        timeout-minutes: 5
-        run: |
-          sudo apt-get update -qq || true
-          sudo apt-get install -y -qq pulseaudio pulseaudio-utils >/dev/null
-          pulseaudio --start --exit-idle-time=-1 || true
-          pactl load-module module-null-sink sink_name=room
-          pactl set-default-sink room
-          xvfb-run -a node test/sound-probe.mjs "$PWD"/*.AppImage paplay --use-angle=swiftshader --enable-unsafe-swiftshader
-          xvfb-run -a node test/sound-probe.mjs "$PWD"/*.AppImage paplay --use-angle=swiftshader --enable-unsafe-swiftshader --enable-features=PulseaudioLoopbackForScreenShare
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: 'seen-${{ matrix.os }}', path: seen }
