@@ -560,7 +560,10 @@ function useLanguage() {
   document.documentElement.lang = code;
   $('language').value = code;
   translate(document);
-  if (SYSTEM) $('cam-out-hint').textContent = t('camOutElsewhere');
+  if (SYSTEM) {
+    $('cam-out-hint').textContent = t('camOutElsewhere');
+    $('call-hint').textContent = t('callElsewhere');
+  }
   showEditor();
   showTrackingButtons();
   showStatus();
