@@ -8,6 +8,8 @@ import path from 'node:path';
 
 const [, , target, out, ...flags] = process.argv;
 const PORT = 9411;
+// An Apple chip translates the Intel half while it runs, and that is slow.
+const patience = process.env.CHIP === 'x86_64' && process.arch === 'arm64' ? 5 : 1;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 mkdirSync(out, { recursive: true });
 const profile = mkdtempSync(path.join(tmpdir(), 'mctuber-'));
@@ -39,9 +41,9 @@ async function until(ms, ask) {
 const isReport = (text) => text.includes('odml.pa.googleapis.com');
 
 const pages = () => fetch(`http://127.0.0.1:${PORT}/json`).then((res) => res.json()).catch(() => []);
-async function attach(match) {
-  const found = await until(60000, async () => (ended === null ? (await pages()).find((page) => page.type === 'page' && match.test(page.url)) : 'ended'));
-  if (!found || found === 'ended') throw new Error(`no window: ${found ?? 'waited for a minute'}`);
+async function attach(match, ms = 60000 * patience) {
+  const found = await until(ms, async () => (ended === null ? (await pages()).find((page) => page.type === 'page' && match.test(page.url)) : 'ended'));
+  if (!found || found === 'ended') throw new Error(`no window: ${found ?? `waited ${ms / 1000} s`}`);
   const socket = new WebSocket(found.webSocketDebuggerUrl);
   await new Promise((resolve) => (socket.onopen = resolve));
   let last = 0;
@@ -100,6 +102,23 @@ const FACE = `(() => {
   }, 33);
   navigator.mediaDevices.getUserMedia = async () => canvas.captureStream(30);
 })()`;
+// Opens a saved video: how long it is, how large, and is there something in its picture?
+const playable = (bytes, type) => `(async () => {
+  const film = Object.assign(document.createElement('video'), { muted: true });
+  const step = (name) => new Promise((resolve) => { film.addEventListener(name, resolve, { once: true }); film.addEventListener('error', resolve, { once: true }); setTimeout(resolve, 20000); });
+  const loaded = step('loadeddata');
+  film.src = URL.createObjectURL(new Blob([Uint8Array.from(atob('${bytes}'), (c) => c.charCodeAt(0))], { type: 'video/${type}' }));
+  await loaded;
+  if (film.error || !film.videoWidth) return { error: film.error?.message ?? 'does not open' };
+  // A recording doesn't say how long it is before somebody has been at its end.
+  const [size, moved] = [film.videoWidth + 'x' + film.videoHeight, step('seeked')];
+  film.currentTime = 1e6;
+  await moved;
+  if (film.error) return { size, error: film.error.message };
+  const picture = Object.assign(document.createElement('canvas'), { width: 160, height: 120 });
+  picture.getContext('2d').drawImage(film, 0, 0, 160, 120);
+  return { size, seconds: Math.round(film.duration * 10) / 10, colours: await ${colours('picture')} };
+})()`;
 const text = (id) => `document.getElementById('${id}').textContent`;
 const press = (id) => `document.getElementById('${id}').click()`;
 
@@ -128,7 +147,7 @@ try {
   await studio.run(FACE);
   const start = Date.now();
   await studio.run(press('camera-toggle'));
-  const seen = await until(120000, () => studio.run(`document.getElementById('tracking-status').classList.contains('on')`));
+  const seen = await until(120000 * patience, () => studio.run(`document.getElementById('tracking-status').classList.contains('on')`));
   check('tracking', seen, `${await studio.run(text('tracking-status'))}, ${Date.now() - start} ms ${await studio.run(text('notice'))}`);
   await sleep(1500);
   await studio.run(press('tab-character'));
@@ -144,12 +163,14 @@ try {
 
   await studio.run(press('record'));
   await until(30000, () => studio.run(`document.getElementById('record').getAttribute('aria-pressed') === 'true'`));
-  await sleep(4000);
+  await sleep(15000);
   await studio.run(press('record'));
-  const saved = await until(30000, () => studio.run(`document.getElementById('saved').hidden ? '' : ${text('saved-file')}`));
+  const saved = await until(30000 * patience, () => studio.run(`document.getElementById('saved').hidden ? '' : ${text('saved-file')}`));
   const folder = path.join(process.env.VIDEOS ?? '', "Tenki's MCTuber");
   const file = saved && path.join(folder, saved);
-  check('video saved', saved && (!process.env.VIDEOS || statSync(file).size > 20000), `${saved} ${process.env.VIDEOS && saved ? `${statSync(file).size} bytes` : ''} ${await studio.run(text('notice'))}`);
+  // Without a graphics card a computer draws two pictures a second, and the start may be missing.
+  const film = file && process.env.VIDEOS ? await studio.run(playable(readFileSync(file).toString('base64'), path.extname(file).slice(1))) : { seconds: 15, colours: 21 };
+  check('video saved', saved && film.seconds > 5 && film.colours > 20, `${saved} ${JSON.stringify(film)} ${file && process.env.VIDEOS ? `${statSync(file).size} bytes` : ''} ${await studio.run(text('notice'))}`);
 
   check('no errors', !studio.errors.length, studio.errors.join(' | '));
   const closing = Date.now();
