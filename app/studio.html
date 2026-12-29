@@ -152,7 +152,7 @@
           <label><input type="radio" name="layer" value="1" /><span data-t="layerOuter"></span></label>
         </fieldset>
         <div class="buttons">
-          <button id="undo" title="Ctrl+Z" data-t="undo"></button>
+          <button id="undo" class="undo" data-t="undo"></button>
           <button id="auto-face" data-t="autoDraw"></button>
         </div>
         <div class="buttons" id="face-more">
@@ -343,7 +343,7 @@
 
       <section role="tabpanel" id="panel-stream" aria-labelledby="tab-stream" hidden>
         <h2 data-t="camOut"></h2>
-        <p class="hint" data-t="camOutHint"></p>
+        <p class="hint" id="cam-out-hint" data-t="camOutHint"></p>
         <p class="hint" id="cam-out-state" role="status" hidden></p>
         <button id="cam-out-install" class="primary" data-t="camOutInstall"></button>
         <div id="cam-out-more" class="more" hidden>
@@ -451,7 +451,7 @@
           </fieldset>
           <div id="d-size" class="pick"><span data-t="pixels"></span><span class="pair"><input id="d-cols" type="number" min="1" max="64" data-t-label="width" /> × <input id="d-lines" type="number" min="1" max="64" data-t-label="height" /></span></div>
         </div>
-        <div class="buttons"><button id="d-undo" title="Ctrl+Z" data-t="undo"></button><button id="d-wipe" data-t="wipe"></button></div>
+        <div class="buttons"><button id="d-undo" class="undo" data-t="undo"></button><button id="d-wipe" data-t="wipe"></button></div>
       </div>
       <div class="fitting">
         <canvas id="d-face" width="640" height="640" data-t-label="designer"></canvas>

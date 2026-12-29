@@ -1,0 +1,112 @@
+# Builds the app for Mac and Linux and tries it there. The files are under the run's artifacts.
+name: build
+on:
+  push:
+    tags: ['v*']
+    branches: ['test/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, name: mac, file: '*.dmg' }
+          - { os: ubuntu-24.04, name: linux, file: '*.AppImage' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-builder --${{ matrix.name }} --publish never
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}
+          path: dist/${{ matrix.file }}
+          if-no-files-found: error
+
+  mac:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: mac }
+      - name: Install from the disk image
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/disk *.dmg
+          ls -la /tmp/disk
+          ditto /tmp/disk/*.app "/Applications/Tenki's MCTuber.app"
+          hdiutil detach /tmp/disk
+          cd "/Applications/Tenki's MCTuber.app"
+          codesign --verify --deep --strict --verbose=2 .
+          codesign -dv . 2>&1
+          lipo -archs Contents/MacOS/*
+          plutil -extract LSMinimumSystemVersion raw Contents/Info.plist
+          du -sh .
+      - name: What somebody sees who downloaded it
+        run: |
+          mkdir -p seen
+          xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;$(uuidgen)" "/Applications/Tenki's MCTuber.app"
+          open "/Applications/Tenki's MCTuber.app" || true
+          sleep 12
+          screencapture -x seen/0-gatekeeper.png || true
+          pkill -f "Tenki's MCTuber" || true
+          pkill CoreServicesUIAgent || true
+          xattr -dr com.apple.quarantine "/Applications/Tenki's MCTuber.app"
+      - name: What the camera question looks like
+        run: |
+          (sleep 25; screencapture -x seen/0-question.png || true) &
+          perl -e 'alarm 60; exec @ARGV' node test/packaged.mjs "/Applications/Tenki's MCTuber.app" seen/before || true
+          pkill -f "Tenki's MCTuber" || true
+          pkill tccd || true
+          sleep 3
+      - name: Allow the camera and microphone, as a person would
+        run: |
+          for service in Camera Microphone; do
+            sqlite3 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPLACE INTO access VALUES('kTCCService$service','com.tenki.mctuber',0,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,$(date +%s),NULL,NULL,'UNUSED',$(date +%s));" || true
+          done
+          pkill tccd || true
+      - name: Try it
+        run: VIDEOS="$HOME/Movies" node test/packaged.mjs "/Applications/Tenki's MCTuber.app" seen/after
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: 'seen-${{ matrix.os }}', path: seen }
+
+  linux:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: linux }
+      - name: Try it
+        run: |
+          which xvfb-run || (sudo apt-get update -qq && sudo apt-get install -y -qq xvfb)
+          chmod +x *.AppImage
+          VIDEOS="$(xdg-user-dir VIDEOS 2>/dev/null || echo $HOME)" xvfb-run -a -s '-screen 0 1600x1000x24' node test/packaged.mjs "$PWD"/*.AppImage seen --use-angle=swiftshader --enable-unsafe-swiftshader
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: 'seen-${{ matrix.os }}', path: seen }

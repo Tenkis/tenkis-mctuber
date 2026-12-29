@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('mctuber', {
+  system: process.platform,
   load: () => ipcRenderer.invoke('load'),
   save: (settings) => ipcRenderer.invoke('save', settings),
   pickBackground: (label) => ipcRenderer.invoke('pick-background', label),

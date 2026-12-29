@@ -795,6 +795,8 @@ test('every text exists in every language', () => {
   const used = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"/g), ...code.matchAll(/\bt\('(\w+)'\)/g)].map((m) => m[1]);
   assert.ok(used.length > 80);
   for (const key of used) assert.ok(WORDS[key], `missing text: ${key}`);
+  // Why a camera or microphone didn't open, on Windows, a Mac and Linux.
+  for (const device of ['cam', 'mic']) for (const problem of ['Missing', 'Busy', 'Denied', 'DeniedMac', 'DeniedLinux']) assert.ok(WORDS[device + problem], `missing text: ${device}${problem}`);
 });
 
 // ---- server

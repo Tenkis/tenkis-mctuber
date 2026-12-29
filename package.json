@@ -1,7 +1,7 @@
 {
   "name": "tenkis-mctuber",
   "productName": "Tenki's MCTuber",
-  "version": "1.6.4",
+  "version": "1.7.0",
   "description": "Your Minecraft skin, moved by your webcam",
   "author": "Tenki",
   "license": "MIT",
@@ -12,7 +12,7 @@
     "test": "node --test \"test/*.test.mjs\"",
     "icon": "node scripts/icon.mjs",
     "camera": "node scripts/camera.mjs",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "electron-builder --publish never"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.5.0",
@@ -36,7 +36,7 @@
       "server.js",
       "app/**",
       "models/**",
-      "build/icon.ico",
+      "build/icon.*",
       "THIRD-PARTY.md",
       "!node_modules/three/**",
       "node_modules/three/build/three.module.js",
@@ -50,17 +50,6 @@
       "node_modules/@mediapipe/tasks-vision/NOTICE",
       "node_modules/@mediapipe/tasks-vision/package.json"
     ],
-    "extraResources": [
-      {
-        "from": "camera",
-        "to": "camera",
-        "filter": [
-          "*.exe",
-          "*.dll",
-          "LICENSE.txt"
-        ]
-      }
-    ],
     "electronLanguages": [
       "tr",
       "en-US",
@@ -73,7 +62,18 @@
     "win": {
       "target": "nsis",
       "icon": "build/icon.ico",
-      "executableName": "Tenkis-MCTuber"
+      "executableName": "Tenkis-MCTuber",
+      "extraResources": [
+        {
+          "from": "camera",
+          "to": "camera",
+          "filter": [
+            "*.exe",
+            "*.dll",
+            "LICENSE.txt"
+          ]
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -91,6 +91,38 @@
         "ru_RU"
       ],
       "deleteAppDataOnUninstall": false
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": "universal"
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.video",
+      "artifactName": "Tenkis-MCTuber-${version}-mac.${ext}",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSCameraUsageDescription": "Your camera moves your character. The picture stays on this computer.",
+        "NSMicrophoneUsageDescription": "Your voice moves your character's mouth. It stays on this computer."
+      }
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": "x64"
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "AudioVideo",
+      "executableName": "tenkis-mctuber",
+      "artifactName": "Tenkis-MCTuber-${version}-linux.${ext}"
     }
   }
 }

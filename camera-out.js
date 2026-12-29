@@ -1,4 +1,5 @@
 // The character as a camera of its own, for OBS, Discord and whatever else has a camera list.
+// Windows only: a Mac wants a signed system extension for it, Linux a kernel module.
 // camera/bridge.cs talks to the camera. While a program has it open, a page nobody sees draws
 // the character, and every picture of it goes to the bridge. Otherwise nothing is drawn.
 const { BrowserWindow } = require('electron');

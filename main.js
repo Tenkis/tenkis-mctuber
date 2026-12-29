@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeTheme, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeTheme, powerSaveBlocker, session, shell, systemPreferences } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createCameraOut } = require('./camera-out.js');
@@ -6,6 +6,9 @@ const { createServer } = require('./server.js');
 
 const NAME = "Tenki's MCTuber";
 const PORT = 8420;
+const WINDOWS = process.platform === 'win32';
+const MAC = process.platform === 'darwin';
+const ICON = path.join(__dirname, WINDOWS ? 'build/icon.ico' : 'build/icon.png');
 
 // Keep tracking and drawing at full speed while a full-screen game covers us.
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
@@ -22,6 +25,7 @@ const server = createServer({
   root: __dirname,
   onViewers: (count) => {
     viewers = count;
+    stayAwake();
     sendStatus();
   },
 });
@@ -32,6 +36,17 @@ const cameraOut = createCameraOut({
   onChange: () => sendStatus(),
   prepare: lockDown,
 });
+
+// A Mac slows down apps that are covered by others. Not this one while somebody watches.
+let awake = null;
+function stayAwake() {
+  if (!MAC || Boolean(viewers) === (awake !== null)) return;
+  if (viewers) awake = powerSaveBlocker.start('prevent-app-suspension');
+  else {
+    powerSaveBlocker.stop(awake);
+    awake = null;
+  }
+}
 
 const settingsFile = () => path.join(app.getPath('userData'), 'ayarlar.json');
 const backgroundDir = () => path.join(app.getPath('userData'), 'arka-plan');
@@ -64,7 +79,7 @@ function openStudio() {
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#3a404c' : '#d3d7d2',
     title: NAME,
-    icon: path.join(__dirname, 'build/icon.ico'),
+    icon: ICON,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       backgroundThrottling: false,
@@ -89,7 +104,7 @@ function toggleOutput(label) {
     minHeight: 180,
     backgroundColor: '#00b140',
     title: `${NAME} - ${String(label).slice(0, 60)}`,
-    icon: path.join(__dirname, 'build/icon.ico'),
+    icon: ICON,
     webPreferences: { backgroundThrottling: false },
   });
   lockDown(output);
@@ -317,7 +332,9 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
-    Menu.setApplicationMenu(null);
+    // On a Mac, quitting, copying and pasting by key come from the menu. Undo is left out: the
+    // face editor has its own.
+    Menu.setApplicationMenu(MAC ? Menu.buildFromTemplate([{ role: 'appMenu' }, { label: 'Edit', submenu: ['cut', 'copy', 'paste', 'selectAll'].map((role) => ({ role })) }, { role: 'windowMenu' }]) : null);
     let port;
     try {
       port = await server.listen(PORT);
@@ -330,7 +347,14 @@ if (!app.requestSingleInstanceLock()) {
     // Only our own page may use the camera and microphone.
     const allowed = (contents, permission) =>
       contents === studio?.webContents && ['media', 'speaker-selection', 'display-capture'].includes(permission);
-    session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(allowed(contents, permission)));
+    session.defaultSession.setPermissionRequestHandler(async (contents, permission, done, { mediaTypes = [] }) => {
+      if (!allowed(contents, permission)) return done(false);
+      // A Mac asks the person once for each, and gives a black picture or silence without a yes.
+      for (const type of MAC && permission === 'media' ? mediaTypes : []) {
+        if (!(await systemPreferences.askForMediaAccess(type === 'video' ? 'camera' : 'microphone'))) return done(false);
+      }
+      done(true);
+    });
     session.defaultSession.setPermissionCheckHandler((contents, permission) => allowed(contents, permission));
 
     handle('load', readSettings);
@@ -363,7 +387,7 @@ if (!app.requestSingleInstanceLock()) {
 
     await findBackground();
     openStudio();
-    cameraOut.start(origin).catch((err) => console.error('camera output failed', err));
+    if (WINDOWS) cameraOut.start(origin).catch((err) => console.error('camera output failed', err));
   });
 
   // Settings and a running recording are finished before the app goes away.

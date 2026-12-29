@@ -23,6 +23,11 @@ import { Tracker } from './tracker.js';
 
 const $ = (id) => document.getElementById(id);
 const bridge = window.mctuber;
+const MAC = bridge.system === 'darwin';
+// Texts that name a system's own settings have one version for each.
+const SYSTEM = { darwin: 'Mac', linux: 'Linux' }[bridge.system] ?? '';
+const problemText = (device, problem) => t(`${device}${problem}${problem === 'Denied' ? SYSTEM : ''}`);
+const command = (e) => (MAC ? e.metaKey : e.ctrlKey);
 
 // ---- Settings ---------------------------------------------------------------
 
@@ -555,6 +560,7 @@ function useLanguage() {
   document.documentElement.lang = code;
   $('language').value = code;
   translate(document);
+  if (SYSTEM) $('cam-out-hint').textContent = t('camOutElsewhere');
   showEditor();
   showTrackingButtons();
   showStatus();
@@ -787,7 +793,7 @@ function trackingFailed(err) {
   console.error(err);
   const problem = PROBLEMS[err?.name];
   if (problem === 'Busy' && obsCamera() && !fromObs()) return notify(t('camBusyObs'), false, [t('camFromObs'), takeFromObs]);
-  notify(problem ? t(`cam${problem}`) : t('trackFail'));
+  notify(problem ? problemText('cam', problem) : t('trackFail'));
 }
 
 let opening = false;
@@ -992,7 +998,7 @@ async function startMic() {
     await mic.start(known ? s.micId : '', s.noise);
   } catch (err) {
     console.error(err);
-    notify(t(`mic${PROBLEMS[err.name] ?? 'Busy'}`));
+    notify(problemText('mic', PROBLEMS[err.name] ?? 'Busy'));
   }
   $('mic-toggle').setAttribute('aria-pressed', mic.running);
   remember();
@@ -1063,8 +1069,8 @@ $('open-videos').addEventListener('click', () => bridge.showVideo(''));
 
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
-  if (e.ctrlKey && e.key.toLowerCase() === 'z') return editor.undo();
-  if (e.ctrlKey && e.key.toLowerCase() === 'f') {
+  if (command(e) && e.key.toLowerCase() === 'z') return editor.undo();
+  if (command(e) && e.key.toLowerCase() === 'f') {
     e.preventDefault();
     document.body.classList.remove('folded', 'bare');
     return $('search').focus();
@@ -1097,12 +1103,13 @@ bridge.onStatus((status) => {
 let camera = { state: 'none', name: '', watching: 0 };
 function showCameraOut() {
   const there = camera.state !== 'none';
-  $('cam-out-install').hidden = there;
+  $('cam-out-install').hidden = there || Boolean(SYSTEM);
   $('cam-out-more').hidden = $('cam-out-state').hidden = !there;
   $('cam-out-remove').hidden = camera.state !== 'ours';
   const text = camera.watching < 0 ? 'camOutAdmin' : camera.watching ? 'camOutLive' : 'camOutReady';
   $('cam-out-state').textContent = t(text).replace('{name}', camera.name).replace('{n}', camera.watching);
 }
+for (const button of document.querySelectorAll('.undo')) button.title = MAC ? '⌘Z' : 'Ctrl+Z';
 const sizeCameraOut = () => bridge.cameraSize({ height: s.cameraOut, fps: s.look.fps });
 for (const [button, order, done] of [[$('cam-out-install'), 'install', 'camOutDone'], [$('cam-out-remove'), 'remove', 'camOutGone']]) {
   button.addEventListener('click', async () => {
