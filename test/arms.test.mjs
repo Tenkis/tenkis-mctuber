@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Arms, bonesOf, handGoes, handOf, MOVES } from '../app/js/arms.js';
 import { isThere, pairHands } from '../app/js/hands.js';
-import { PACE, Pace } from '../app/js/pace.js';
+import { PACE, Pace, turnOn } from '../app/js/pace.js';
 import { VIEW } from '../app/js/place.js';
 import { Shrug, SHRUG } from '../app/js/shrug.js';
-import { length, normalize, solveLimb } from '../app/js/solver.js';
+import { dot, length, normalize, qAboutX, qMul, qRotate, solveLimb } from '../app/js/solver.js';
 import { headIn, onHead, palmFrom, Rests, touches } from '../app/js/touch.js';
 
 const SHOULDER = { L: [6, 10, 0], R: [-6, 10, 0] };
@@ -56,6 +56,35 @@ test('a hand at the head is put where it is on the head, and never inside', () =
     const inside = [Math.abs(place[0]), Math.abs(place[1] - 4), Math.abs(place[2])].every((n) => n < 4);
     assert.ok(!inside, `not in the head: ${place.map((n) => n.toFixed(1))}`);
     assert.ok(length(limb.slice(8)) < 3.8, 'the shoulder only goes along a little');
+  }
+});
+
+const aboutY = (angle) => [0, Math.sin(angle / 2), 0, Math.cos(angle / 2)];
+
+test('a forearm that is turned all the way goes back the way it came', () => {
+  const still = [0, 0, 0, 1];
+  let now = turnOn(null, still, 1.9, 0);
+  now = turnOn(now, still, -1.85, 0.4);
+  assert.equal(now.twist, 1.9, 'a palm that turns a bit further');
+  now = turnOn(now, still, 0.2, 0.4);
+  assert.ok(Math.abs(now.twist - 1.5) < 1e-6, 'and back, no faster than palms turn');
+  // The arm turns under the palm: the palm still looks where it looked.
+  const moved = turnOn(now, aboutY(1), now.twist - 1, 0.4);
+  near(moved.across, now.across, 1e-6, 'palm');
+});
+
+test('the hand of a straight arm does not spin', () => {
+  const arms = new Arms();
+  const palm = (limb) => qRotate(qMul(qMul(limb.slice(0, 4), qAboutX(-limb[4])), aboutY(limb[5])), [0, 0, 1]);
+  let old = null;
+  for (let i = 0; i < 90; i++) {
+    // Reaches to the side, with the palm turned about as far as it goes.
+    const limb = armOf([1, 0, 0.2], [1, 0, 0.2]);
+    limb.splice(0, 4, ...qMul(limb.slice(0, 4), aboutY(1.2 + 0.2 * Math.sin(i * 0.5))));
+    limb[5] = 1.9;
+    const next = palm(arms.next('L', limb, {}, 1 / 30));
+    if (old) assert.ok(Math.acos(Math.min(1, dot(old, next))) < 0.8, `picture ${i}: ${((Math.acos(Math.min(1, dot(old, next))) * 180) / Math.PI).toFixed(0)} degrees`);
+    old = next;
   }
 });
 

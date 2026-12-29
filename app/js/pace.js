@@ -18,6 +18,23 @@ const LOST = 250; // milliseconds: an arm seen after a longer while starts afres
 const UP = 2500; // milliseconds: that long an arm stays up unseen
 const TWIST = 1.9; // radians a forearm turns at most
 
+// The twist of a forearm, which jumps from one end to the other when the palm turns past what
+// a forearm can do. Here it stays there, and goes back the way it came. `joint`: how the
+// forearm is turned without it. `old`: what this returned a moment ago, or null. `most`: how
+// far it turns at most, in radians. Returns { twist, across: where the palm looks }.
+export function turnOn(old, joint, wanted, most) {
+  const [x, z] = [[1, 0, 0], [0, 0, 1]].map((axis) => qRotate(joint, axis));
+  let twist = wanted;
+  if (old) {
+    const near = (angle) => angle + Math.PI * 2 * Math.round((old.twist - angle) / (Math.PI * 2));
+    // Where the palm looked, seen from the arm as it is now.
+    const was = clamp(near(Math.atan2(dot(old.across, x), dot(old.across, z))), -TWIST, TWIST);
+    twist = was + clamp(clamp(near(wanted), -TWIST, TWIST) - was, -most, most);
+  }
+  twist = clamp(twist, -TWIST, TWIST);
+  return { twist, across: x.map((n, i) => n * Math.sin(twist) + z[i] * Math.cos(twist)) };
+}
+
 // From direction `a` towards `b`, by no more than `most` radians.
 export function towards(a, b, most) {
   const angle = Math.acos(clamp(dot(a, b), -1, 1));
@@ -76,25 +93,15 @@ export class Pace {
     return shown;
   }
 
-  // The twist of a limb of `solveLimb`, which jumps from one end to the other when the palm
-  // turns past what a forearm can do. Here it stays there, and goes back the way it came.
+  // The same limb of `solveLimb` with its palm turned no faster than palms turn.
   palm(name, limb, sees, time) {
     const [bend, wanted] = limb.slice(4);
-    const joint = qMul(limb.slice(0, 4), qAboutX(-bend));
-    const [x, z] = [[1, 0, 0], [0, 0, 1]].map((axis) => qRotate(joint, axis));
-    const old = this.palms[name];
-    let twist = wanted;
-    if (old && time - old.at <= LOST && time >= old.at) {
-      const dt = clamp((time - old.at) / 1000, 0.001, 0.1);
-      const near = (angle) => angle + Math.PI * 2 * Math.round((old.twist - angle) / (Math.PI * 2));
-      // Where the palm looked, seen from the arm as it is now.
-      const was = clamp(near(Math.atan2(dot(old.across, x), dot(old.across, z))), -TWIST, TWIST);
-      const most = (sees ? this.tune.turn : this.tune.guess) * dt;
-      twist = was + clamp(clamp(near(wanted), -TWIST, TWIST) - was, -most, most);
-    }
-    twist = clamp(twist, -TWIST, TWIST);
-    this.palms[name] = { twist, across: x.map((n, i) => n * Math.sin(twist) + z[i] * Math.cos(twist)), at: time };
-    return [...limb.slice(0, 5), twist];
+    const last = this.palms[name];
+    const old = last && time - last.at <= LOST && time >= last.at ? last : null;
+    const dt = old ? clamp((time - old.at) / 1000, 0.001, 0.1) : 0;
+    const now = turnOn(old, qMul(limb.slice(0, 4), qAboutX(-bend)), wanted, (sees ? this.tune.turn : this.tune.guess) * dt);
+    this.palms[name] = { ...now, at: time };
+    return [...limb.slice(0, 5), now.twist];
   }
 }
 

@@ -5,7 +5,7 @@
 //
 // Everything is in the chest's space, in pixels of the skin: the hips are at 0, the
 // shoulders at 10, the neck at 12. Directions are [towards the character's left, up, forward].
-import { towards } from './pace.js';
+import { towards, turnOn } from './pace.js';
 import { addScaled, clamp, dot, length, lerp, normalize, qAboutX, qConj, qMul, qRotate, smoothstep, solveLimb, sub } from './solver.js';
 
 const UPPER = 4; // from shoulder to elbow
@@ -15,7 +15,7 @@ const NECK = [0, 12, 0];
 const SHOULDER = [5, 10, 0];
 const PERSON = [0.27, 0.32]; // the same two lengths of a person, in metres
 const HALF = 0.17; // and half the way between the shoulders
-export const MOVES = { hand: 80, elbow: 14 }; // the fastest it gets: pixels a second, and radians a second round the arm
+export const MOVES = { hand: 80, elbow: 14, turn: 12 }; // the fastest it gets: pixels a second, and radians a second round the arm
 const HEAD = { middle: [0, 4, 0], half: [6.1, 6.1, 6.1] }; // half a head and half a hand
 const CHEST = { middle: [0, 5, 0], half: [5.4, 7.6, 4] };
 
@@ -103,6 +103,7 @@ export class Arms {
     this.pushed = { L: [0, 0, 0], R: [0, 0, 0] };
     this.lifted = { L: [0, 0, 0], R: [0, 0, 0] };
     this.shown = { L: null, R: null }; // where the hand and the elbow were a moment ago
+    this.turned = { L: null, R: null }; // and how the forearm was turned
   }
 
   // No hand is somewhere else from one picture to the next. It goes there on an arc round the
@@ -174,6 +175,7 @@ export class Arms {
     const side2 = qRotate(carry, across);
     const twist = Math.atan2(dot(side2, qRotate(to, [1, 0, 0])), dot(side2, qRotate(to, [0, 0, 1])));
     const fold = qRotate(qConj(to), qRotate(carry, qRotate(from, [limb[6] ?? 0, 0, limb[7] ?? 0])));
-    return [...next.slice(0, 5), clamp(twist, -1.9, 1.9), fold[0], fold[2], ...lift];
+    this.turned[side] = turnOn(dt < 0.25 ? this.turned[side] : null, to, twist, MOVES.turn * dt);
+    return [...next.slice(0, 5), this.turned[side].twist, fold[0], fold[2], ...lift];
   }
 }
