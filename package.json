@@ -1,0 +1,96 @@
+{
+  "name": "tenkis-mctuber",
+  "productName": "Tenki's MCTuber",
+  "version": "1.6.4",
+  "description": "Your Minecraft skin, moved by your webcam",
+  "author": "Tenki",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.mjs\"",
+    "icon": "node scripts/icon.mjs",
+    "camera": "node scripts/camera.mjs",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.5.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.tenki.mctuber",
+    "productName": "Tenki's MCTuber",
+    "copyright": "Tenki",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "camera-out.js",
+      "preload.js",
+      "server.js",
+      "app/**",
+      "models/**",
+      "build/icon.ico",
+      "THIRD-PARTY.md",
+      "!node_modules/three/**",
+      "node_modules/three/build/three.module.js",
+      "node_modules/three/build/three.core.js",
+      "node_modules/three/LICENSE",
+      "node_modules/three/package.json",
+      "!node_modules/@mediapipe/tasks-vision/**",
+      "node_modules/@mediapipe/tasks-vision/vision_bundle.mjs",
+      "node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.*",
+      "node_modules/@mediapipe/tasks-vision/LICENSE",
+      "node_modules/@mediapipe/tasks-vision/NOTICE",
+      "node_modules/@mediapipe/tasks-vision/package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "camera",
+        "to": "camera",
+        "filter": [
+          "*.exe",
+          "*.dll",
+          "LICENSE.txt"
+        ]
+      }
+    ],
+    "electronLanguages": [
+      "tr",
+      "en-US",
+      "es",
+      "pt-BR",
+      "de",
+      "fr",
+      "ru"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "executableName": "Tenkis-MCTuber"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Tenkis-MCTuber-Setup-${version}.${ext}",
+      "shortcutName": "Tenki's MCTuber",
+      "installerLanguages": [
+        "tr_TR",
+        "en_US",
+        "es_ES",
+        "pt_BR",
+        "de_DE",
+        "fr_FR",
+        "ru_RU"
+      ],
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

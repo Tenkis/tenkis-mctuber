@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tenki's MCTuber</title>
+    <link rel="stylesheet" href="/css/stage.css" />
+    <link rel="stylesheet" href="/css/studio.css" />
+    <script type="module" src="/js/studio.js"></script>
+  </head>
+  <body>
+    <nav class="rail">
+      <img src="/img/icon.png" srcset="/img/icon-2x.png 2x" alt="Tenki's MCTuber" width="40" height="40" />
+      <div class="tabs" role="tablist" aria-orientation="vertical" data-t-label="settings">
+        <button role="tab" id="tab-character" aria-controls="panel-character" aria-selected="true"><i data-icon="character"></i><span data-t="navCharacter"></span></button>
+        <button role="tab" id="tab-face" aria-controls="panel-face" aria-selected="false" tabindex="-1"><i data-icon="face"></i><span data-t="navFace"></span></button>
+        <button role="tab" id="tab-tracking" aria-controls="panel-tracking" aria-selected="false" tabindex="-1"><i data-icon="tracking"></i><span data-t="navTracking"></span></button>
+        <button role="tab" id="tab-clip" aria-controls="panel-clip" aria-selected="false" tabindex="-1"><i data-icon="clip"></i><span data-t="navClip"></span></button>
+        <button role="tab" id="tab-scene" aria-controls="panel-scene" aria-selected="false" tabindex="-1"><i data-icon="scene"></i><span data-t="navScene"></span></button>
+        <button role="tab" id="tab-stream" aria-controls="panel-stream" aria-selected="false" tabindex="-1"><i data-icon="stream"></i><span data-t="navStream"></span></button>
+      </div>
+      <label class="language"><i data-icon="language"></i><span data-t="language"></span><select id="language" data-t-label="language"></select></label>
+    </nav>
+
+    <aside class="panel">
+      <label class="search"><i data-icon="search"></i><input id="search" type="search" spellcheck="false" autocomplete="off" data-t-hint="search" data-t-label="search" /></label>
+      <p id="search-none" class="hint" data-t="searchNone" hidden></p>
+      <div class="sections">
+      <section role="tabpanel" id="panel-character" aria-labelledby="tab-character">
+        <div class="skin">
+          <canvas id="skin-face" width="8" height="8" aria-hidden="true"></canvas>
+          <strong id="skin-name"></strong>
+          <label class="button primary"><input id="skin-file" type="file" accept="image/png" /><span data-t="skinPick"></span></label>
+        </div>
+        <p class="hint" data-t="skinDrop"></p>
+        <form id="skin-user" class="copy">
+          <input id="user-name" maxlength="16" spellcheck="false" autocomplete="off" data-t-hint="skinUser" data-t-label="skinUser" />
+          <button data-t="skinGet"></button>
+        </form>
+        <button id="skin-default" class="quiet" data-t="skinDefault"></button>
+
+        <h2 data-t="pose"></h2>
+        <fieldset id="poses" class="chips"><legend class="sr" data-t="pose"></legend></fieldset>
+        <p class="hint" data-t="poseHint"></p>
+
+        <h2 data-t="items"></h2>
+        <label class="pick"><span data-t="handR"></span><select id="item-right" data-key="look.items.R"></select></label>
+        <label class="pick"><span data-t="handL"></span><select id="item-left" data-key="look.items.L"></select></label>
+        <label class="button wide" id="item-pick"><input id="item-file" type="file" accept="image/png" /><span data-t="itemPick"></span></label>
+
+        <h2 data-t="extras"></h2>
+        <label class="pick"><span data-t="cape"></span><select id="cape" data-key="look.cape.kind"></select></label>
+        <p id="cape-name" class="hint"></p>
+        <button id="cape-open" class="wide" data-t="capeOfficial"></button>
+        <label class="pick" id="cape-color"><span data-t="color"></span><input type="color" data-key="look.cape.color" /></label>
+        <label class="button wide" id="cape-pick"><input id="cape-file" type="file" accept="image/png" /><span data-t="capePick"></span></label>
+        <div id="cape-more" class="more">
+          <label class="slide"><span data-t="capeSwing"></span><output></output><input type="range" data-key="look.cape.swing" min="0" max="3" step="0.1" /></label>
+          <label class="slide"><span data-t="capeTilt"></span><output></output><input type="range" data-key="look.cape.tilt" min="0" max="30" step="1" data-unit="unit:degree" /></label>
+          <label class="slide"><span data-t="capeThick"></span><output></output><input type="range" data-key="look.cape.thick" min="0" max="2" step="0.1" data-unit="px" /></label>
+        </div>
+        <label class="switch"><span data-t="tag"></span><input type="checkbox" data-key="look.tag.on" /></label>
+        <div id="tag-more" class="more">
+          <input id="tag-text" data-key="look.tag.text" maxlength="40" spellcheck="false" autocomplete="off" data-t-label="tagText" />
+          <label class="pick"><span data-t="tagFont"></span><select data-key="look.tag.font"><option value="dots" data-t="tagFontDots"></option><option value="smooth" data-t="tagFontSmooth"></option></select></label>
+          <label class="pick"><span data-t="tagWay"></span><select data-key="look.tag.way"><option value="still" data-t="tagWayStill"></option><option value="turns" data-t="tagWayTurns"></option><option value="head" data-t="tagWayHead"></option></select></label>
+          <label class="pick"><span data-t="color"></span><input type="color" data-key="look.tag.color" /></label>
+          <label class="slide"><span data-t="tagSize"></span><output></output><input type="range" data-key="look.tag.size" min="0.3" max="3" step="0.1" /></label>
+          <label class="slide"><span data-t="tagHeight"></span><output></output><input type="range" data-key="look.tag.height" min="8" max="24" step="0.2" data-unit="px" /></label>
+          <label class="pick"><span data-t="tagBackColor"></span><input type="color" data-key="look.tag.backColor" /></label>
+          <label class="slide"><span data-t="tagBack"></span><output></output><input type="range" data-key="look.tag.back" min="0" max="1" step="0.05" /></label>
+          <label class="switch"><span data-t="tagShadow"></span><input type="checkbox" data-key="look.tag.shadow" /></label>
+        </div>
+
+        <details>
+          <summary data-t="fine"></summary>
+          <label class="pick"><span data-t="armType"></span>
+            <select data-key="armType">
+              <option value="auto" data-t="auto"></option>
+              <option value="wide" data-t="armWide"></option>
+              <option value="slim" data-t="armSlim"></option>
+            </select>
+          </label>
+          <label class="switch"><span data-t="outer"></span><input type="checkbox" data-key="look.outer" /></label>
+          <label class="slide"><span data-t="depth"></span><output></output><input type="range" data-key="look.depth" data-needs="look.outer" min="0" max="2.5" step="0.05" /></label>
+          <label class="switch"><span data-t="flat"></span><input type="checkbox" data-key="look.flat" data-needs="look.outer" /></label>
+          <label class="slide"><span data-t="hair"></span><output></output><input type="range" data-key="look.hair" data-needs="look.outer" min="0" max="3" step="0.1" /></label>
+          <label class="switch"><span data-t="holes"></span><input type="checkbox" data-key="look.holes" /></label>
+          <label class="slide"><span data-t="size"></span><output></output><input type="range" data-key="look.size" min="0.3" max="3" step="0.05" /></label>
+          <label class="slide"><span data-t="gloss"></span><output></output><input type="range" data-key="look.gloss" min="0" max="1" step="0.05" /></label>
+          <label class="switch"><span data-t="elbows"></span><input type="checkbox" data-key="look.elbows" /></label>
+          <label class="slide"><span data-t="elbowRow"></span><output></output><input type="range" data-key="look.elbowRow" data-needs="look.elbows" min="3" max="8" step="1" data-unit="px" /></label>
+          <label class="pick" id="aim-row"><span data-t="aim"></span><select data-key="look.aim"><option value="wrist" data-t="aimWrist"></option><option value="elbow" data-t="aimElbow"></option></select></label>
+          <label class="slide"><span data-t="twist"></span><output></output><input type="range" data-key="look.twist" min="0" max="1.5" step="0.1" /></label>
+          <label class="slide"><span data-t="twistOff"></span><output></output><input type="range" data-key="look.twistOff" min="-180" max="180" step="5" data-unit="unit:degree" /></label>
+          <label class="slide"><span data-t="restBend"></span><output></output><input type="range" data-key="restBend" min="0" max="120" step="1" data-unit="unit:degree" /></label>
+          <label class="switch"><span data-t="legs"></span><input type="checkbox" data-key="look.legs" /></label>
+          <label class="switch"><span data-t="idle"></span><input type="checkbox" data-key="idle" /></label>
+          <label class="slide"><span data-t="idleAmount"></span><output></output><input type="range" data-key="idleAmount" data-needs="idle" min="0" max="3" step="0.1" /></label>
+          <label class="slide"><span data-t="breathAmount"></span><output></output><input type="range" data-key="breathAmount" data-needs="idle" min="0" max="3" step="0.1" /></label>
+          <label class="slide"><span data-t="talkMove"></span><output></output><input type="range" data-key="talkMove" min="0" max="3" step="0.1" /></label>
+        </details>
+        <details>
+          <summary data-t="poseKeys"></summary>
+          <p class="hint" data-t="poseKeysHint"></p>
+          <div id="pose-keys"></div>
+        </details>
+      </section>
+
+      <section role="tabpanel" id="panel-face" aria-labelledby="tab-face" hidden>
+        <label class="switch"><span data-t="live"></span><input type="checkbox" data-key="look.live" /></label>
+        <p class="hint" data-t="liveHint"></p>
+        <div id="live-more" class="more">
+          <label class="pick"><span data-t="pupils"></span>
+            <select data-key="look.pupils">
+              <option value="auto" data-t="pupilsAuto"></option>
+              <option value="on" data-t="pupilsOn"></option>
+              <option value="off" data-t="none"></option>
+            </select>
+          </label>
+          <label class="pick" id="pupil-color"><span data-t="color"></span><input type="color" data-key="look.pupilColor" /></label>
+          <label class="switch"><span data-t="brows"></span><input type="checkbox" data-key="look.brows" /></label>
+        </div>
+
+        <h2 data-t="designer"></h2>
+        <p class="hint" data-t="designerHint"></p>
+        <label class="switch"><span data-t="rigEyes"></span><input id="rig-eyes" type="checkbox" /></label>
+        <label class="switch"><span data-t="rigMouth"></span><input id="rig-mouth" type="checkbox" /></label>
+        <button id="designer-open" class="button wide" data-t="designerOpen"></button>
+
+        <h2 data-t="faces"></h2>
+        <fieldset id="faces" class="faces"><legend class="sr" data-t="faces"></legend>
+          <label><input type="radio" name="face" value="normal" checked /><canvas width="8" height="8"></canvas><span data-t="face_normal"></span></label>
+          <label><input type="radio" name="face" value="closed" /><canvas width="8" height="8"></canvas><span data-t="face_closed"></span></label>
+          <label><input type="radio" name="face" value="talk" /><canvas width="8" height="8"></canvas><span data-t="face_talk"></span></label>
+          <label><input type="radio" name="face" value="loud" /><canvas width="8" height="8"></canvas><span data-t="face_loud"></span></label>
+        </fieldset>
+        <label class="pick" id="side-row"><span data-t="side"></span><select id="side"></select></label>
+        <canvas id="editor" tabindex="0" role="application" data-t-label="editorLabel"></canvas>
+        <div class="colors">
+          <input id="color" type="color" data-t-label="color" value="#2c3550" />
+          <div id="palette" class="palette"></div>
+        </div>
+        <fieldset class="chips"><legend class="sr" data-t="tool"></legend>
+          <label><input type="radio" name="tool" value="pen" checked /><span data-t="toolPen"></span></label>
+          <label title="Alt"><input type="radio" name="tool" value="pick" /><span data-t="toolPick"></span></label>
+          <label data-t-title="toolEraseTip"><input type="radio" name="tool" value="erase" /><span data-t="toolErase"></span></label>
+          <label data-t-title="toolRevertTip"><input type="radio" name="tool" value="revert" /><span data-t="toolRevert"></span></label>
+        </fieldset>
+        <fieldset class="segments"><legend data-t="layer"></legend>
+          <label data-t-title="layerAutoTip"><input type="radio" name="layer" value="auto" checked /><span data-t="layerAuto"></span></label>
+          <label><input type="radio" name="layer" value="0" /><span data-t="layerFace"></span></label>
+          <label><input type="radio" name="layer" value="1" /><span data-t="layerOuter"></span></label>
+        </fieldset>
+        <div class="buttons">
+          <button id="undo" title="Ctrl+Z" data-t="undo"></button>
+          <button id="auto-face" data-t="autoDraw"></button>
+        </div>
+        <div class="buttons" id="face-more">
+          <select id="face-copy" data-t-label="copyFrom"></select>
+          <button id="face-clear" data-t="clearFace"></button>
+        </div>
+        <p class="hint" data-t="editorHint"></p>
+      </section>
+
+      <section role="tabpanel" id="panel-tracking" aria-labelledby="tab-tracking" hidden>
+        <fieldset class="segments"><legend data-t="mode"></legend>
+          <label><input type="radio" name="mode" value="webcam" data-key="mode" /><span data-t="modeWebcam"></span></label>
+          <label><input type="radio" name="mode" value="near" data-key="mode" /><span data-t="modeNear"></span></label>
+          <label><input type="radio" name="mode" value="body" data-key="mode" /><span data-t="modeBody"></span></label>
+        </fieldset>
+        <p class="hint" id="mode-hint"></p>
+
+        <label class="pick"><span data-t="camera"></span><select id="camera-list" data-key="cameraId"></select></label>
+        <p class="hint" id="obs-camera-hint" data-t="obsCameraHint" hidden></p>
+        <label class="slide main"><span data-t="sense"></span><output></output><input type="range" data-key="sense" min="0" max="1" step="0.05" />
+          <small data-t="calm"></small><small data-t="quick"></small>
+        </label>
+
+        <label class="pick"><span data-t="mic"></span><select id="mic-list" data-key="micId"></select></label>
+        <div class="meter" aria-hidden="true"><i id="mic-level"></i><b id="mark-talk"></b><b id="mark-loud"></b></div>
+
+        <label class="switch"><span data-t="mirror"></span><input type="checkbox" data-key="mirror" /></label>
+        <label class="switch"><span data-t="arms"></span><input type="checkbox" data-key="armTracking" /></label>
+        <label class="switch"><span data-t="preview"></span><input type="checkbox" data-key="showCamera" /></label>
+
+        <label class="pick"><span data-t="mouth"></span>
+          <select data-key="mouth">
+            <option value="both" data-t="mouthBoth"></option>
+            <option value="agree" data-t="mouthAgree"></option>
+            <option value="mic" data-t="mouthMic"></option>
+            <option value="cam" data-t="mouthCam"></option>
+            <option value="off" data-t="mouthOff"></option>
+          </select>
+        </label>
+
+        <label class="switch"><span data-t="autoStart"></span><input type="checkbox" data-key="autoStart" /></label>
+
+        <details>
+          <summary data-t="grpCamera"></summary>
+          <label class="pick"><span data-t="cameraSize"></span><select data-key="cameraSize"><option value="auto" data-t="auto"></option><option value="low">360p</option><option value="high">720p</option><option value="full">1080p</option></select></label>
+          <label class="pick"><span data-t="cameraFps"></span><select data-key="cameraFps" data-type="number"><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
+          <label class="pick"><span data-t="previewSize"></span><select data-key="previewSize"><option value="small" data-t="sizeSmall"></option><option value="medium" data-t="sizeMedium"></option><option value="large" data-t="sizeLarge"></option></select></label>
+          <label class="pick"><span data-t="lines"></span><select data-key="lines"><option value="lines" data-t="linesLines"></option><option value="mesh" data-t="linesMesh"></option><option value="points" data-t="linesPoints"></option><option value="off" data-t="none"></option></select></label>
+          <label class="switch"><span data-t="previewBare"></span><input type="checkbox" data-key="previewBare" /></label>
+        </details>
+        <details>
+          <summary data-t="grpBody"></summary>
+          <label class="slide"><span data-t="headGain"></span><output></output><input type="range" data-key="headGain" min="0.2" max="2.5" step="0.05" /></label>
+          <label class="slide"><span data-t="headCalm"></span><output></output><input type="range" data-key="headCalm" min="0" max="1" step="0.05" /></label>
+          <label class="slide"><span data-t="headSpeed"></span><output></output><input type="range" data-key="headSpeed" min="1" max="20" step="0.5" data-unit="speed" /></label>
+          <label class="slide"><span data-t="bodyGain"></span><output></output><input type="range" data-key="bodyGain" min="0" max="3" step="0.05" /></label>
+          <label class="slide"><span data-t="leanGain"></span><output></output><input type="range" data-key="leanGain" min="0" max="3" step="0.05" /></label>
+          <label class="slide"><span data-t="depthGain"></span><output></output><input type="range" data-key="depthGain" min="0" max="2" step="0.05" /></label>
+          <label class="switch"><span data-t="invertNod"></span><input type="checkbox" data-key="invertNod" /></label>
+          <label class="switch" id="stool"><span data-t="stool"></span><input type="checkbox" data-key="stool" /></label>
+          <label class="slide"><span data-t="hold"></span><output></output><input type="range" data-key="hold" min="0" max="30" step="0.5" data-unit="hold" /></label>
+        </details>
+        <details>
+          <summary data-t="grpArms"></summary>
+          <label class="slide"><span data-t="armCalm"></span><output></output><input type="range" data-key="armCalm" min="0" max="1" step="0.05" /></label>
+          <label class="slide"><span data-t="armSeen"></span><output></output><input type="range" data-key="armSeen" min="0" max="1" step="0.05" /></label>
+          <label class="slide"><span data-t="armDepth"></span><output></output><input type="range" data-key="armDepth" min="0" max="1.5" step="0.05" /></label>
+          <label class="switch"><span data-t="wrists"></span><input type="checkbox" data-key="wrists" /></label>
+          <label class="slide"><span data-t="wristFold"></span><output></output><input type="range" data-key="wristFold" data-needs="wrists" min="0.1" max="1" step="0.05" /></label>
+          <label class="pick"><span data-t="armModel"></span><select data-key="armModel"><option value="full" data-t="armModelFull"></option><option value="lite" data-t="armModelLite"></option></select></label>
+          <label class="pick"><span data-t="armEvery"></span><select data-key="armEvery" data-type="number"><option value="1" data-t="armEvery1"></option><option value="2" data-t="armEvery2"></option><option value="3" data-t="armEvery3"></option></select></label>
+        </details>
+        <details>
+          <summary data-t="grpEyes"></summary>
+          <label class="switch"><span data-t="blink"></span><input type="checkbox" data-key="blinkTracking" /></label>
+          <label class="slide"><span data-t="blinkSense"></span><output></output><input type="range" data-key="blinkSensitivity" data-needs="blinkTracking" min="0" max="1" step="0.05" /></label>
+          <label class="switch"><span data-t="separate"></span><input type="checkbox" data-key="separateEyes" data-needs="blinkTracking" /></label>
+          <label class="pick"><span data-t="eye"></span>
+            <select data-key="eye" data-needs="blinkTracking">
+              <option value="both" data-t="eyeBoth"></option>
+              <option value="left" data-t="eyeLeft"></option>
+              <option value="right" data-t="eyeRight"></option>
+            </select>
+          </label>
+          <label class="pick"><span data-t="autoBlink"></span><select data-key="autoBlink"><option value="alone" data-t="autoBlinkAlone"></option><option value="always" data-t="autoBlinkAlways"></option><option value="never" data-t="autoBlinkNever"></option></select></label>
+        </details>
+        <details>
+          <summary data-t="grpMouth"></summary>
+          <label class="slide"><span data-t="mouthSense"></span><output></output><input type="range" data-key="mouthSensitivity" min="0" max="1" step="0.05" /></label>
+          <label class="slide"><span data-t="mouthWide"></span><output></output><input type="range" data-key="mouthWide" min="0" max="1" step="0.05" /></label>
+          <div class="meter" aria-hidden="true"><i id="jaw-level"></i><b id="mark-open"></b><b id="mark-wide"></b></div>
+          <label class="slide"><span data-t="mouthHold"></span><output></output><input type="range" data-key="mouthHold" min="0" max="600" step="10" data-unit="unit:millisecond" /></label>
+          <label class="switch"><span data-t="noise"></span><input type="checkbox" data-key="noise" /></label>
+          <label class="slide"><span data-t="micBoost"></span><output></output><input type="range" data-key="micBoost" min="-20" max="30" step="1" data-unit="dB" /></label>
+          <label class="slide"><span data-t="talkAt"></span><output></output><input type="range" data-key="talkAt" min="-90" max="-5" step="1" data-unit="dB" /></label>
+          <label class="slide"><span data-t="loudAt"></span><output></output><input type="range" data-key="loudAt" min="-80" max="0" step="1" data-unit="dB" /></label>
+        </details>
+      </section>
+
+      <section role="tabpanel" id="panel-clip" aria-labelledby="tab-clip" hidden>
+        <h2 data-t="clip"></h2>
+        <p class="hint intro" data-t="clipHint"></p>
+        <label id="clip-pick" class="button primary wide"><input id="clip-file" type="file" accept="video/*,.mkv,.mov" /><span data-t="clipPick"></span></label>
+
+        <div id="clip-player" class="player" hidden>
+          <div id="clip-picture" class="picture"><video id="clip-video" playsinline data-t-label="clip"></video><canvas id="clip-lines" width="480" height="270"></canvas></div>
+          <div class="timeline">
+            <button id="clip-toggle" data-t-label="clipPlay"><i data-icon="play"></i><i data-icon="pause"></i></button>
+            <input id="clip-time" type="range" min="0" max="1" step="any" value="0" data-t-label="clipTime" /><span id="clip-clock"></span>
+          </div>
+          <p class="hint" data-t="clipPerson"></p>
+          <div class="buttons"><button id="clip-record" class="primary"></button><button id="clip-obs" data-t="clipObs"></button></div>
+          <button id="clip-close" class="quiet" data-t="clipClose"></button>
+
+          <label class="slide main"><span data-t="sense"></span><output></output><input type="range" data-key="sense" min="0" max="1" step="0.05" />
+            <small data-t="calm"></small><small data-t="quick"></small>
+          </label>
+          <label class="switch"><span data-t="clipSound"></span><input type="checkbox" data-key="clipSound" /></label>
+          <label class="switch"><span data-t="clipLoop"></span><input type="checkbox" data-key="clipLoop" /></label>
+          <label class="switch"><span data-t="clipMirror"></span><input type="checkbox" data-key="mirror" /></label>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="panel-scene" aria-labelledby="tab-scene" hidden>
+        <fieldset id="framings" class="segments"><legend data-t="framing"></legend></fieldset>
+        <label class="switch"><span data-t="lockView"></span><input type="checkbox" data-key="lockView" /></label>
+        <label class="switch"><span data-t="follow"></span><input type="checkbox" data-key="look.follow" /></label>
+        <button id="view-reset" class="quiet" data-t="resetView"></button>
+
+        <fieldset class="segments"><legend data-t="background"></legend>
+          <label><input type="radio" name="bg" value="none" data-key="look.bg.type" /><span data-t="bgNone"></span></label>
+          <label><input type="radio" name="bg" value="color" data-key="look.bg.type" /><span data-t="bgColor"></span></label>
+          <label><input type="radio" name="bg" value="green" data-key="look.bg.type" /><span data-t="bgGreen"></span></label>
+          <label><input type="radio" name="bg" value="media" id="bg-media" /><span data-t="bgFile"></span></label>
+        </fieldset>
+        <label class="pick" id="bg-color-row"><span data-t="bgColor"></span><input type="color" data-key="look.bg.color" /></label>
+        <button id="bg-pick" data-t="bgPick"></button>
+        <form id="bg-address" class="copy"><input spellcheck="false" autocomplete="off" data-t-hint="bgAddress" data-t-label="bgAddress" /><button data-t="skinGet"></button></form>
+        <div id="bg-more">
+          <label class="pick"><span data-t="bgFit"></span>
+            <select data-key="look.bg.fit">
+              <option value="cover" data-t="fitCover"></option>
+              <option value="contain" data-t="fitContain"></option>
+              <option value="fill" data-t="fitFill"></option>
+              <option value="none" data-t="fitNone"></option>
+              <option value="tile" data-t="fitTile"></option>
+            </select>
+          </label>
+          <label class="slide"><span data-t="bgBlur"></span><output></output><input type="range" data-key="look.bg.blur" min="0" max="1" step="0.05" /></label>
+          <label class="slide"><span data-t="bgDim"></span><output></output><input type="range" data-key="look.bg.dim" min="0" max="0.9" step="0.05" /></label>
+          <button id="bg-remove" class="quiet" data-t="bgRemove"></button>
+        </div>
+
+        <h2 data-t="light"></h2>
+        <div id="lights" class="lights"></div>
+
+        <details>
+          <summary data-t="fine"></summary>
+          <label class="slide"><span data-t="exposure"></span><output></output><input type="range" data-key="look.exposure" min="0.4" max="2" step="0.05" /></label>
+          <label class="slide"><span data-t="fov"></span><output></output><input type="range" data-key="look.fov" min="10" max="70" step="1" data-unit="unit:degree" /></label>
+          <label class="switch"><span data-t="shading"></span><input type="checkbox" data-key="look.shading" /></label>
+          <label class="switch"><span data-t="shadows"></span><input type="checkbox" data-key="look.shadows" data-needs="look.shading" /></label>
+          <label class="slide"><span data-t="shadowPower"></span><output></output><input type="range" data-key="look.shadowPower" data-needs="look.shadows" min="0.1" max="1" step="0.05" /></label>
+          <div class="slide lamp"><span data-t="ambient"></span><output></output><input type="range" data-key="look.ambient" data-needs="look.shading" min="0" max="1.2" step="0.05" data-t-label="ambient" /><input type="color" data-key="look.ambientColor" data-needs="look.shading" data-t-label="color" /></div>
+          <div class="slide lamp"><span data-t="sun"></span><output></output><input type="range" data-key="look.sunPower" data-needs="look.shading" min="0" max="1.5" step="0.05" data-t-label="sun" /><input type="color" data-key="look.sunColor" data-needs="look.shading" data-t-label="color" /></div>
+          <label class="slide"><span data-t="sunAngle"></span><output></output><input type="range" data-key="look.sunAngle" data-needs="look.shading" min="-90" max="90" step="1" data-unit="unit:degree" /></label>
+          <label class="slide"><span data-t="sunHeight"></span><output></output><input type="range" data-key="look.sunHeight" data-needs="look.shading" min="-20" max="85" step="1" data-unit="unit:degree" /></label>
+          <div class="slide lamp"><span data-t="fill"></span><output></output><input type="range" data-key="look.fillPower" data-needs="look.shading" min="0" max="1.5" step="0.05" data-t-label="fill" /><input type="color" data-key="look.fillColor" data-needs="look.shading" data-t-label="color" /></div>
+          <div class="slide lamp"><span data-t="rim"></span><output></output><input type="range" data-key="look.rimPower" data-needs="look.shading" min="0" max="2" step="0.05" data-t-label="rim" /><input type="color" data-key="look.rimColor" data-needs="look.shading" data-t-label="color" /></div>
+          <div class="slide lamp"><span data-t="sky"></span><output></output><input type="range" data-key="look.skyPower" data-needs="look.shading" min="0" max="1.5" step="0.05" data-t-label="sky" /><input type="color" data-key="look.skyColor" data-needs="look.shading" data-t-label="color" /></div>
+          <label class="pick"><span data-t="groundColor"></span><input type="color" data-key="look.groundColor" /></label>
+          <label class="pick"><span data-t="shadowSize"></span><select data-key="look.shadowSize" data-needs="look.shadows" data-type="number"><option value="512" data-t="sizeLow"></option><option value="1024" data-t="sizeMedium"></option><option value="2048" data-t="sizeHigh"></option><option value="4096" data-t="sizeUltra"></option></select></label>
+          <label class="switch"><span data-t="lightMarks"></span><input type="checkbox" data-key="lightMarks" /></label>
+        </details>
+
+        <h2 data-t="lamps"></h2>
+        <div id="lamps"></div>
+        <div class="buttons"><button id="lamp-add" data-t="lampAdd"></button><button id="sun-add" data-t="sunAdd"></button></div>
+
+        <h2 data-t="effects"></h2>
+        <label class="pick"><span data-t="floor"></span><select id="floors" data-key="look.floor"></select></label>
+        <label class="pick"><span data-t="effect"></span><select id="effects" data-key="look.effect"></select></label>
+        <label class="pick"><span data-t="tone"></span><select id="tones" data-key="look.tone"></select></label>
+        <label class="pick"><span data-t="edge"></span><select id="edges" data-key="look.edge"></select></label>
+        <label class="pick" id="edge-color"><span data-t="color"></span><input type="color" data-key="look.edgeColor" /></label>
+        <label class="switch"><span data-t="drift"></span><input type="checkbox" data-key="look.drift" /></label>
+      </section>
+
+      <section role="tabpanel" id="panel-stream" aria-labelledby="tab-stream" hidden>
+        <h2 data-t="camOut"></h2>
+        <p class="hint" data-t="camOutHint"></p>
+        <p class="hint" id="cam-out-state" role="status" hidden></p>
+        <button id="cam-out-install" class="primary" data-t="camOutInstall"></button>
+        <div id="cam-out-more" class="more" hidden>
+          <label class="pick"><span data-t="resolution"></span>
+            <select data-key="cameraOut" data-type="number">
+              <option value="1080">1920 × 1080</option>
+              <option value="720">1280 × 720</option>
+            </select>
+          </label>
+          <label class="switch"><span data-t="bgInCamera"></span><input type="checkbox" data-key="look.bgInCamera" /></label>
+          <p class="hint" data-t="camOutClear"></p>
+          <button id="cam-out-remove" class="quiet" data-t="camOutRemove"></button>
+        </div>
+
+        <h2>OBS, Streamlabs</h2>
+        <p class="hint" data-t="obsHint"></p>
+        <div class="copy"><input id="obs-url" readonly data-t-label="obsUrl" /><button id="obs-copy" class="primary" data-t="copy"></button></div>
+        <label class="switch"><span data-t="bgInObs"></span><input type="checkbox" data-key="look.bgInObs" /></label>
+
+        <h2 data-t="video"></h2>
+        <fieldset class="segments"><legend class="sr" data-t="video"></legend>
+          <label><input type="radio" name="shape" value="wide" data-key="videoShape" /><span data-t="shapeWide"></span></label>
+          <label><input type="radio" name="shape" value="tall" data-key="videoShape" /><span data-t="shapeTall"></span></label>
+        </fieldset>
+        <label class="switch"><span data-t="recordSound"></span><input type="checkbox" data-key="recordSound" /></label>
+        <p class="hint" data-t="recordHint"></p>
+        <button id="open-videos" class="quiet" data-t="openVideos"></button>
+
+        <h2>Discord, Zoom, Teams</h2>
+        <p class="hint" data-t="callHint"></p>
+        <p class="hint" data-t="hideHint"></p>
+
+        <h2 data-t="performance"></h2>
+        <label class="switch"><span data-t="fast"></span><input type="checkbox" data-key="fast" /></label>
+        <label class="switch"><span data-t="showFps"></span><input type="checkbox" data-key="showFps" /></label>
+        <details>
+          <summary data-t="fine"></summary>
+          <label class="pick"><span data-t="fps"></span>
+            <select data-key="look.fps" data-type="number">
+              <option value="24">24 fps</option>
+              <option value="30">30 fps</option>
+              <option value="60">60 fps</option>
+              <option value="90">90 fps</option>
+              <option value="120">120 fps</option>
+              <option value="144">144 fps</option>
+              <option value="240">240 fps</option>
+              <option value="0" data-t="unlimited"></option>
+            </select>
+          </label>
+          <label class="slide"><span data-t="resolution"></span><output></output><input type="range" data-key="look.scale" min="0.25" max="1" step="0.05" /></label>
+        </details>
+
+        <label class="slide"><span data-t="textSize"></span><output></output><input type="range" data-key="textSize" min="0.8" max="2" step="0.1" /></label>
+
+        <h2 data-t="backup"></h2>
+        <p class="hint" data-t="backupHint"></p>
+        <div class="buttons">
+          <button id="settings-export" data-t="backupSave"></button>
+          <label class="button"><input id="settings-import" type="file" accept=".json,application/json" /><span data-t="backupOpen"></span></label>
+        </div>
+        <button id="settings-reset" class="quiet" data-t="backupReset"></button>
+      </section>
+      </div>
+    </aside>
+
+    <main class="view">
+      <div id="stage" class="stage" data-t-title="stageTip"></div>
+      <p class="status" role="status"><span id="tracking-status"></span><span id="draw-status" hidden></span><span id="obs-status" data-t="stObs" hidden></span></p>
+      <div id="camera" class="camera" hidden><video id="camera-video" muted playsinline data-t-label="preview"></video><canvas id="camera-lines" width="480" height="270"></canvas></div>
+      <p id="notice" class="notice" role="alert" hidden></p>
+      <p id="saved" class="notice good" role="status" hidden><span data-t="recordSaved"></span> <button id="saved-file" class="quiet"></button></p>
+      <div class="dock">
+        <button id="camera-toggle" class="primary"></button>
+        <button id="calibrate" disabled data-t-title="centerTip"><i data-icon="center"></i><span data-t="center"></span></button>
+        <button id="mic-toggle" aria-pressed="false"><i data-icon="mic"></i><span data-t="mic"></span></button>
+        <button id="record" aria-pressed="false"><i data-icon="record"></i><span data-t="record"></span></button>
+        <button id="output-toggle" aria-pressed="false"><i data-icon="output"></i><span data-t="output"></span></button>
+      </div>
+    </main>
+    <dialog id="capes" class="sheet" data-t-label="capeOfficial">
+      <header><h1 data-t="capeOfficial"></h1><button id="capes-close" class="primary" data-t="done"></button></header>
+      <input id="capes-search" type="search" spellcheck="false" autocomplete="off" data-t-hint="capeSearch" data-t-label="capeSearch" />
+      <p id="capes-note" class="hint"></p>
+      <div id="capes-grid" class="capes"></div>
+    </dialog>
+    <dialog id="designer" class="sheet designer" data-t-label="designer">
+      <header>
+        <h1 data-t="designer"></h1>
+        <label class="switch"><span data-t="rigEyes"></span><input id="d-eyes" type="checkbox" /></label>
+        <label class="switch"><span data-t="rigMouth"></span><input id="d-mouth" type="checkbox" /></label>
+        <button id="d-close" class="primary" data-t="done"></button>
+      </header>
+      <div id="d-parts" class="parts" role="radiogroup" data-t-label="designer"></div>
+      <div class="drawing">
+        <p id="d-help" class="hint"></p>
+        <div id="d-sides" class="segments" role="radiogroup" data-t-label="side"></div>
+        <div id="d-shapes" class="chips" role="radiogroup" data-t-label="part_mouth"></div>
+        <div id="d-paint">
+          <canvas id="d-grid" width="640" height="640" data-t-label="editorLabel"></canvas>
+          <div class="colors"><input id="d-color" type="color" data-t-label="color" /><div id="d-palette" class="palette"></div></div>
+          <fieldset class="chips"><legend class="sr" data-t="tool"></legend>
+            <label><input type="radio" name="d-tool" value="pen" checked /><span data-t="toolPen"></span></label>
+            <label title="Alt"><input type="radio" name="d-tool" value="pick" /><span data-t="toolPick"></span></label>
+            <label><input type="radio" name="d-tool" value="erase" /><span data-t="toolErase"></span></label>
+          </fieldset>
+          <div id="d-size" class="pick"><span data-t="pixels"></span><span class="pair"><input id="d-cols" type="number" min="1" max="64" data-t-label="width" /> × <input id="d-lines" type="number" min="1" max="64" data-t-label="height" /></span></div>
+        </div>
+        <div class="buttons"><button id="d-undo" title="Ctrl+Z" data-t="undo"></button><button id="d-wipe" data-t="wipe"></button></div>
+      </div>
+      <div class="fitting">
+        <canvas id="d-face" width="640" height="640" data-t-label="designer"></canvas>
+        <p class="hint" data-t="dragHint"></p>
+        <label class="switch"><span data-t="tryOut"></span><input id="d-try" type="checkbox" /></label>
+        <div id="d-tests" class="more" hidden></div>
+      </div>
+      <div id="d-options" class="options"></div>
+    </dialog>
+  </body>
+</html>

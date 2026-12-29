@@ -1,0 +1,27 @@
+.stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.stage > canvas,
+.backdrop,
+.backdrop > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.backdrop > * {
+  object-fit: cover;
+}
+
+body.overlay {
+  margin: 0;
+  background: transparent;
+}
+
+body.overlay .stage {
+  position: fixed;
+  inset: 0;
+}
