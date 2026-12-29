@@ -34,6 +34,9 @@ async function until(ms, ask) {
   return answer;
 }
 
+// MediaPipe would like to report home after a while. The app doesn't let it.
+const isReport = (text) => text.includes('odml.pa.googleapis.com');
+
 const pages = () => fetch(`http://127.0.0.1:${PORT}/json`).then((res) => res.json()).catch(() => []);
 async function attach(match) {
   const found = await until(60000, async () => (ended === null ? (await pages()).find((page) => page.type === 'page' && match.test(page.url)) : 'ended'));
@@ -46,8 +49,8 @@ async function attach(match) {
   socket.onmessage = ({ data }) => {
     const { id, method, params, result } = JSON.parse(data);
     if (id) waiting.get(id)?.(result);
-    else if (method === 'Runtime.exceptionThrown') errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
-    else if (method === 'Log.entryAdded' && params.entry.level === 'error') errors.push(`${params.entry.text} ${params.entry.url ?? ''}`);
+    else if (method === 'Runtime.exceptionThrown' && !isReport(params.exceptionDetails.exception?.description ?? '')) errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
+    else if (method === 'Log.entryAdded' && params.entry.level === 'error' && !isReport(params.entry.text)) errors.push(`${params.entry.text} ${params.entry.url ?? ''}`);
   };
   const send = (method, params = {}) =>
     new Promise((resolve) => {

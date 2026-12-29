@@ -256,6 +256,7 @@ export class Tracker {
     this.count = 0;
     this.pictures = 0;
     this.gap = 33; // milliseconds from one picture to the next
+    this.pause = 33; // and from one look at them to the next
     this.lastAt = this.toldAt = performance.now();
     // A file already shows its first picture. The first look takes seconds, so it comes
     // before the video plays.
@@ -400,7 +401,10 @@ export class Tracker {
           return;
         }
       }
-      this.fps = this.fps * 0.9 + (1000 / Math.max(1, now - this.lastAt)) * 0.1;
+      // On a very slow computer nobody is gone just because the next look takes its time.
+      this.pause = lerp(this.pause, now - this.lastAt, 0.3);
+      this.fps = lerp(this.fps, 1000 / Math.max(1, this.pause), 0.2);
+      this.rig.patience = clamp(this.pause * 2.5, 600, 2500);
       this.lastAt = now;
       wait = 1;
     }

@@ -305,6 +305,7 @@ export class Rig {
   }
 
   #forget() {
+    this.patience = 600; // milliseconds without a new measurement until somebody counts as gone
     this.faceAt = this.bodyAt = this.shouldersAt = this.hopAt = this.shrugAt = this.legsAt = this.placeAt = this.sureAt = this.leftAt = NEVER;
     this.handsAt = { L: -1e9, R: -1e9 };
     this.limbsAt = { AL: -1e9, AR: -1e9, LL: -1e9, LR: -1e9 };
@@ -458,14 +459,14 @@ export class Rig {
   }
 
   sees(time) {
-    return time - Math.max(this.faceAt, this.bodyAt) < 600;
+    return time - Math.max(this.faceAt, this.bodyAt) < this.patience;
   }
 
   // The way you stand now becomes "straight ahead".
   calibrate(time = this.time) {
     if (!this.sees(time)) return false;
     this.centered = true;
-    const seesBody = time - this.bodyAt < 600;
+    const seesBody = time - this.bodyAt < this.patience;
     this.neutral = {
       q: this.face?.q,
       p: this.face?.p,
@@ -499,10 +500,10 @@ export class Rig {
     // Nobody in view: for a while, act as if the last moment were still now.
     const seenAt = Math.max(this.faceAt, this.bodyAt, this.shouldersAt);
     const now = this.leftAt > seenAt ? time + LONG_AGO : time - clamp(time - seenAt, 0, s.hold >= FOREVER ? Infinity : s.hold * 1000);
-    const seesFace = time - this.faceAt < 600;
-    const wf = ease('face', now - this.faceAt < 600, 0.18);
+    const seesFace = time - this.faceAt < this.patience;
+    const wf = ease('face', now - this.faceAt < this.patience, 0.18);
     const pose = POSES[s.pose] ?? POSES.rahat;
-    const wb = ease('body', s.bodyTracking && !pose.move && now - this.bodyAt < 500, 0.2);
+    const wb = ease('body', s.bodyTracking && !pose.move && now - this.bodyAt < this.patience - 100, 0.2);
     const mouth = this.#mouth(time, s, seesFace);
     this.talking = lerp(this.talking, mouth ? 1 : 0, 1 - Math.exp(-dt / 0.15));
 

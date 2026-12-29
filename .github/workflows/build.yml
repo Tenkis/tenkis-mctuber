@@ -63,7 +63,7 @@ jobs:
           mkdir -p seen
           xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;$(uuidgen)" "/Applications/Tenki's MCTuber.app"
           open "/Applications/Tenki's MCTuber.app" &
-          sleep 12
+          sleep 45
           perl -e 'alarm 20; exec @ARGV' screencapture -x seen/0-gatekeeper.png || true
           pkill -f "Tenki's MCTuber" || true
           pkill CoreServicesUIAgent || true
@@ -82,7 +82,8 @@ jobs:
           done
           pkill tccd || true
       - name: Try it
-        run: VIDEOS="$HOME/Movies" node test/packaged.mjs "/Applications/Tenki's MCTuber.app" seen/after
+        # The Intel machine has no graphics card, so there the processor draws.
+        run: VIDEOS="$HOME/Movies" node test/packaged.mjs "/Applications/Tenki's MCTuber.app" seen/after ${{ matrix.os == 'macos-15-intel' && '--use-angle=swiftshader --enable-unsafe-swiftshader' || '' }}
       - name: Computer sound
         if: always()
         timeout-minutes: 3
@@ -114,11 +115,13 @@ jobs:
         run: |
           which xvfb-run || (sudo apt-get update -qq && sudo apt-get install -y -qq xvfb)
           chmod +x *.AppImage
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true # as on everybody's Ubuntu
           VIDEOS="$HOME/Videos" xvfb-run -a -s '-screen 0 1600x1000x24' node test/packaged.mjs "$PWD"/*.AppImage seen --use-angle=swiftshader --enable-unsafe-swiftshader
       - name: Computer sound
         if: always()
         timeout-minutes: 5
         run: |
+          sudo apt-get update -qq || true
           sudo apt-get install -y -qq pulseaudio pulseaudio-utils >/dev/null
           pulseaudio --start --exit-idle-time=-1 || true
           pactl load-module module-null-sink sink_name=room

@@ -255,6 +255,16 @@ const run = (rig, from, ms, s = settings, each = () => {}) => {
   return frame;
 };
 
+test('somebody is still there on a computer that needs a second for each look', () => {
+  const rig = new Rig();
+  rig.setFace(face(), 0);
+  assert.ok(rig.sees(500));
+  assert.ok(!rig.sees(1000));
+  rig.patience = 2500; // what the tracker sets there
+  assert.ok(rig.sees(1000));
+  assert.ok(!rig.sees(3000));
+});
+
 test('head follows the face, relative to the calibrated position', () => {
   const rig = new Rig();
   const still = { ...settings, idle: false };

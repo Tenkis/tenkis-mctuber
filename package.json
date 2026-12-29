@@ -109,7 +109,8 @@
       "hardenedRuntime": false,
       "extendInfo": {
         "NSCameraUsageDescription": "Your camera moves your character. The picture stays on this computer.",
-        "NSMicrophoneUsageDescription": "Your voice moves your character's mouth. It stays on this computer."
+        "NSMicrophoneUsageDescription": "Your voice moves your character's mouth. It stays on this computer.",
+        "NSAudioCaptureUsageDescription": "The sound of this computer goes into the videos you record, if you turn that on."
       }
     },
     "linux": {
