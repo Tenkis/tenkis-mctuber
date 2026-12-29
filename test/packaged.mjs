@@ -1,6 +1,7 @@
 // Tries the finished app on the computer it runs on: node test/packaged.mjs <app> <folder for pictures> [flags…]
 // Throwaway profile, invented camera and microphone, no sound. Ends with 1 if something is wrong.
-import { spawn } from 'node:child_process';
+// CHIP: which half of the app a Mac uses, arm64 or x86_64.
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -16,7 +17,7 @@ const args = [`--user-data-dir=${profile}`, `--remote-debugging-port=${PORT}`, '
 const log = path.join(out, 'log.txt');
 writeFileSync(log, '');
 const child = target.endsWith('.app')
-  ? spawn('open', ['-n', '-W', '--stdout', log, '--stderr', log, target, '--args', ...args], { stdio: 'inherit' })
+  ? spawn('open', ['-n', '-W', ...(process.env.CHIP ? ['--arch', process.env.CHIP] : []), '--stdout', log, '--stderr', log, target, '--args', ...args], { stdio: 'inherit' })
   : spawn(target, args, { env: { ...process.env, LANGUAGE: 'en' } });
 for (const stream of [child.stdout, child.stderr]) stream?.on('data', (text) => writeFileSync(log, text, { flag: 'a' }));
 let ended = null;
@@ -107,6 +108,11 @@ try {
   await until(20000, () => studio.run(`document.getElementById('obs-url')?.value`));
   const system = await studio.run('window.mctuber.system');
   check('window', await studio.run(`${text('camera-toggle')} === 'Start camera'`), `${studio.url} on ${system}`);
+  if (process.env.CHIP) {
+    const pid = execFileSync('pgrep', ['-x', path.basename(target, '.app')], { encoding: 'utf8' }).split('\n')[0];
+    const type = execFileSync('sh', ['-c', `vmmap -summary ${Number(pid)} | grep "Code Type"`], { encoding: 'utf8' }).trim();
+    check('half of the app', type.toLowerCase().replace('-', '_').includes(process.env.CHIP), type);
+  }
   check('character', (await studio.run(colours(`document.querySelector('.stage canvas')`))) > 20, await studio.run(`(() => { const gl = document.createElement('canvas').getContext('webgl2'); return gl?.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? 'no WebGL'; })()`));
   await studio.picture('1-window');
 

@@ -36,8 +36,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15-intel]
-    runs-on: ${{ matrix.os }}
+        # The Intel half runs on an Apple chip too: GitHub's Intel machines have no graphics
+        # card, and there the character can't be drawn at all.
+        chip: [arm64, x86_64]
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -82,11 +84,12 @@ jobs:
           done
           pkill tccd || true
       - name: Try it
-        # The Intel machine has no graphics card, so there the processor draws.
-        run: VIDEOS="$HOME/Movies" node test/packaged.mjs "/Applications/Tenki's MCTuber.app" seen/after ${{ matrix.os == 'macos-15-intel' && '--use-angle=swiftshader --enable-unsafe-swiftshader' || '' }}
+        run: |
+          arch -x86_64 /usr/bin/true || softwareupdate --install-rosetta --agree-to-license
+          VIDEOS="$HOME/Movies" CHIP=${{ matrix.chip }} node test/packaged.mjs "/Applications/Tenki's MCTuber.app" seen/after
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: 'seen-${{ matrix.os }}', path: seen }
+        with: { name: 'seen-mac-${{ matrix.chip }}', path: seen }
 
   linux:
     needs: build
