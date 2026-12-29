@@ -86,6 +86,15 @@ export function borrows(image, mine, other, aspect) {
   return same || halfway;
 }
 
+// At a desk the model likes to take a microphone or a lamp beside somebody for the forearm
+// that is out of view: far out, low, and with no hand at its end. `mine`, `other`: as above.
+export function isThing(image, mine, other, aspect) {
+  const [wrist, elbow, shoulder, across] = [mine.wrist, mine.elbow, mine.shoulder, other.shoulder].map((i) => image[i]);
+  const wide = (shoulder.x - across.x) * aspect;
+  const out = ((wrist.x - shoulder.x) * aspect) / (Math.sign(wide) * Math.max(0.02, Math.abs(wide)));
+  return out > 0.6 && wrist.y > 0.78 && elbow.y > 0.93 && wrist.visibility < 0.85;
+}
+
 // The body's points with the wrist put where the hand is: [image, world].
 export function wristAtHand(image, world, { elbow, wrist }, hand, aspect) {
   const [from, to] = [image[elbow], hand.at];

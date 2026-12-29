@@ -7,7 +7,7 @@ import { Lean } from './lean.js';
 import { OneEuro, tuning } from './motion.js';
 import { Known, spotOf, steadyWidth, VIEW, Walk, widthAt } from './place.js';
 import { PACE, Pace, Raised } from './pace.js';
-import { borrows, elbowShows, isThere, pairHands, Sight, wristAtHand } from './hands.js';
+import { borrows, elbowShows, isThere, isThing, pairHands, Sight, wristAtHand } from './hands.js';
 import { BONES as LONG, rayOf, Reach } from './reach.js';
 import { coveredBy, expression, faceShape, Lips } from './signs.js';
 import {
@@ -97,6 +97,7 @@ export class Tracker {
     this.broad = null; // the shoulders, in metres
     this.far = this.spot = null; // how far away somebody is, in metres
     this.legAt = { L: -1e9, R: -1e9 }; // when each leg was last in view
+    this.grasped = { L: -1e9, R: -1e9 }; // and each hand, by the hand model
     this.glimpsedAt = -1e9;
     this.provenAt = -1e9; // when a face showed that this is a person
     this.standsAt = -1e9; // when hips were last in view, so that this is somebody standing
@@ -745,12 +746,14 @@ export class Tracker {
       const ids = sides[side];
       const held = this.held[side];
       const hand = held && this.hands.worldLandmarks[held.index];
-      const borrowed = !hand && !desk && borrows(image, ids, sides[side === 'L' ? 'R' : 'L'], aspect);
-      const shows = !borrowed && this.sight.next(side, image[ids.elbow], image[ids.wrist], { inside: inside(ids.wrist, hand ? 0.12 : 0.02) || this.#reachesOut(image, ids, inside), hand: Boolean(hand), enough: this.tune.armSeen }, now);
+      const other = sides[side === 'L' ? 'R' : 'L'];
+      if (hand) this.grasped[side] = now;
+      const thing = desk && now - this.grasped[side] > 1000 && isThing(image, ids, other, aspect);
+      const shows = !thing && (hand || !borrows(image, ids, other, aspect)) && this.sight.next(side, image[ids.elbow], image[ids.wrist], { inside: inside(ids.wrist, hand ? 0.12 : 0.02) || this.#reachesOut(image, ids, inside), hand: Boolean(hand), enough: this.tune.armSeen }, now);
       const [seen, deep] = [image, world].map((points) => [ids.shoulder, ids.elbow, ids.wrist].map((i) => points[i]));
       const up = this.raised.stays(side, seen, deep, { shows, hand: Boolean(hand) }, now) || (desk && this.rests.stays(side, seen[2], Boolean(hand), now));
       if (up || !shows) {
-        if (this.#hide(`A${side}`, up || inside(ids.wrist), now, up, image[ids.wrist].y > 1.02)) this.pace.wait(side, now);
+        if (this.#hide(`A${side}`, up || (!thing && inside(ids.wrist)), now, up, image[ids.wrist].y > 1.02)) this.pace.wait(side, now);
         continue;
       }
       this.wristsAt = now;

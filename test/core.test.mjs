@@ -16,7 +16,7 @@ import { LANGUAGES, WORDS } from '../app/js/i18n.js';
 import { Ahead, Facing, Patience } from '../app/js/facing.js';
 import { Lean } from '../app/js/lean.js';
 import { VIEW } from '../app/js/place.js';
-import { borrows, isThere, pairHands, Sight, wristAtHand } from '../app/js/hands.js';
+import { borrows, isThere, isThing, pairHands, Sight, wristAtHand } from '../app/js/hands.js';
 import { handFar, rayOf, Reach } from '../app/js/reach.js';
 import { PACE, Pace, Raised, towards } from '../app/js/pace.js';
 import { pointInVideo } from '../app/js/player.js';
@@ -1383,6 +1383,25 @@ test('one hand at the head is not both hands', () => {
   assert.equal(lent([0.7, 0.95, 0.45]), false, 'it hangs');
   assert.equal(lent([0.5, 0.36, 0.8]), false, 'both hands are clearly there');
   assert.equal(lent([0.62, 0.62, 0.48], [0.3, 0.95, 0.85]), false, 'the other hand is down');
+});
+
+test('a microphone beside somebody is no forearm', () => {
+  const body = (wrist, elbow = [0.72, 0.98, 0.6]) => {
+    const points = bodyWith(wrist, [0.3, 0.3]);
+    points[1] = { x: elbow[0], y: elbow[1], visibility: elbow[2] };
+    return points;
+  };
+  const thing = (...arm) => isThing(body(...arm), SIDES.L, SIDES.R, 16 / 9);
+  assert.equal(thing([0.9, 0.93, 0.75]), true);
+  assert.equal(thing([0.7, 0.93, 0.75]), false, 'a hand in front of the chest');
+  assert.equal(thing([0.9, 0.5, 0.75]), false, 'a hand held up beside the head');
+  assert.equal(thing([0.9, 0.93, 0.95]), false, 'the model is sure of it');
+  assert.equal(thing([0.9, 0.82, 0.75], [0.8, 0.75, 0.9]), false, 'the elbow is in view');
+  // The other arm, on the other side.
+  const mirrored = body([0.7, 0.9]).map((p, i, all) => ({ ...all[(i + 3) % 6], x: 1 - all[(i + 3) % 6].x }));
+  mirrored[4].y = 0.98;
+  mirrored[5] = { x: 0.1, y: 0.93, visibility: 0.75 };
+  assert.equal(isThing(mirrored, SIDES.R, SIDES.L, 16 / 9), true);
 });
 
 test('a hand in view finds its arm when the body model puts the wrist below the picture', () => {
