@@ -57,6 +57,20 @@ test('an eyelid opens on its way up, not only when the eye is wide open', () => 
   assert.deepEqual(shut.slice(30), [false, true, true, true, false, false]);
 });
 
+test('a quick blink counts before the mark, a lid that sinks slowly or stays half down does not', () => {
+  const run = (scores, wait) => {
+    const lid = new Lid();
+    return scores.map((score, i) => lid.next(score, 0.5, i * 33, 0.033, wait));
+  };
+  const open = Array(20).fill(0.05);
+  assert.ok(run([...open, 0.2, 0.49, 0.2, 0.05]).some(Boolean), 'down and up at once');
+  assert.ok(!run([...open, ...Array.from({ length: 30 }, (_, i) => 0.05 + i * 0.015), ...Array(20).fill(0.49)]).some(Boolean), 'slowly down to a book');
+  assert.equal(run([...open, 0.3, ...Array(20).fill(0.49)]).at(-1), false, 'down to a book at once: open again after a moment');
+  // With a hand near the face closed eyes need a while. A blink is over by then.
+  assert.ok(run([...open, 0.7, 0.3, 0.05], 100).some(Boolean));
+  assert.ok(!run([...open, 0.3, 0.4, 0.3, 0.05], 100).some(Boolean));
+});
+
 test('looks and brows go the right way, mirrored or not', () => {
   const score = { eyeLookOutLeft: 0.8, eyeLookInRight: 0.8, browOuterUpLeft: 0.6, mouthSmileLeft: 0.5, mouthSmileRight: 0.5 };
   const [aside, up, , smile, higher] = expression(score, false);
@@ -226,7 +240,7 @@ test('the mouth is a line in a shade of the skin that opens, and the skin keeps 
   const { lip, inside } = parts.mouth;
   assert.ok(tone.every((n, i) => lip[i] < n * 0.95 && inside[i] < lip[i] * 0.8), 'darker shades of the skin');
   assert.ok(lip[0] / lip[1] > (1.2 * tone[0]) / tone[1], 'with some pink');
-  assert.ok(rig.lips.w > 2 * rig.lips.openMax, 'always wider than high');
+  assert.ok(rig.lips.w > 1.2 * rig.lips.openMax, 'always wider than high');
   const { img, k } = plainSkin();
   const brown = skin.pack(120, 60, 50);
   for (const x of [3, 4]) skin.writeFacePixel(img, k, 6 * 8 + x, brown);

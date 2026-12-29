@@ -131,7 +131,7 @@ export class Raised {
     const [bent, away] = [world[1].z - world[0].z, world[2].z - world[0].z];
     const comes = shows && Math.max(bent, away) < 0.12 && wrist.y - arm.y < 0.3 && wrist.visibility > 0.5;
     if (comes && wrist.y < 0.45) {
-      Object.assign(arm, { at: now, y: wrist.y, lower: null, front: null, sunk: null });
+      Object.assign(arm, { at: now, y: wrist.y, lower: null, front: null, sunk: null, held: undefined });
       return false;
     }
     arm.front = away < -0.22 && wrist.y < 1 ? (arm.front ?? now) : null;
@@ -140,8 +140,16 @@ export class Raised {
     const low = elbow.visibility > 0.8 && wrist.visibility > 0.58 && elbow.y > shoulder.y + 0.15 && wrist.y > shoulder.y;
     arm.sunk = low ? (arm.sunk ?? now) : null;
     const seen = (arm.sunk !== null && now - arm.sunk > 160) || comes || (shows && hand) || (arm.front !== null && now - arm.front > 60) || (arm.lower !== null && now - arm.lower > 250);
-    if (!seen && now - arm.at < UP) return true;
+    if (!seen && now - arm.at < UP) {
+      arm.held ??= now;
+      return true;
+    }
     delete this.arms[side];
     return false;
+  }
+
+  // Has the model been wrong about an arm for a while? Then it had better search again.
+  lost(now) {
+    return Object.values(this.arms).some((arm) => arm.held !== undefined && now - arm.held > 250 && now - arm.seen < 200);
   }
 }

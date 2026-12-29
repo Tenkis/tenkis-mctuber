@@ -16,7 +16,7 @@ import { LANGUAGES, WORDS } from '../app/js/i18n.js';
 import { Ahead, Facing, Patience } from '../app/js/facing.js';
 import { Lean } from '../app/js/lean.js';
 import { VIEW } from '../app/js/place.js';
-import { isThere, pairHands, Sight, wristAtHand } from '../app/js/hands.js';
+import { borrows, isThere, pairHands, Sight, wristAtHand } from '../app/js/hands.js';
 import { handFar, rayOf, Reach } from '../app/js/reach.js';
 import { PACE, Pace, Raised, towards } from '../app/js/pace.js';
 import { pointInVideo } from '../app/js/player.js';
@@ -1317,6 +1317,18 @@ test('raised arms stay up when the model loses the hands above the picture', () 
   assert.equal(says(armAt(0.75, 0.8, -0.2), 3633), false);
 });
 
+test('the model searches again when it has lost raised arms, not while it sees them', () => {
+  const raised = new Raised();
+  const says = (arm, now) => raised.stays('L', ...arm, { shows: true, hand: false }, now);
+  says(armAt(0.35, 0.08), 0);
+  assert.equal(raised.lost(33), false);
+  for (let t = 33; t < 500; t += 33) says(armAt(0.9, 1.3), t);
+  assert.equal(raised.lost(500), true);
+  says(armAt(0.35, 0.08), 533);
+  assert.equal(raised.lost(540), false);
+  assert.equal(raised.lost(5000), false, 'nor when nobody is there');
+});
+
 test('an arm that comes down is followed down', () => {
   const says = (raised, arm, now, shows = true) => raised.stays('L', ...arm, { shows, hand: false }, now);
   const slow = new Raised();
@@ -1356,6 +1368,21 @@ test('a hand belongs to the wrist it is at', () => {
   assert.deepEqual([pair.L.index, pair.R.index, pair.L.lost, pair.R.lost], [1, 0, false, false]);
   near([pair.L.far], [0.6], 0.02);
   assert.deepEqual(pairHands(null, bodyWith([0.7, 0.6], [0.3, 0.6]), SIDES, 16 / 9), { L: null, R: null });
+});
+
+test('one hand at the head is not both hands', () => {
+  // Shoulders at 0.6, the right hand at the forehead.
+  const body = (left, right = [0.45, 0.35, 0.85]) => {
+    const points = bodyWith(left, right);
+    points[1] = { x: 0.7, y: 0.78, visibility: 0.8 };
+    return points;
+  };
+  const lent = (left, right) => borrows(body(left, right), SIDES.L, SIDES.R, 0.6);
+  assert.equal(lent([0.5, 0.36, 0.5]), true, 'the same hand for both arms');
+  assert.equal(lent([0.62, 0.62, 0.48]), true, 'halfway up to it');
+  assert.equal(lent([0.7, 0.95, 0.45]), false, 'it hangs');
+  assert.equal(lent([0.5, 0.36, 0.8]), false, 'both hands are clearly there');
+  assert.equal(lent([0.62, 0.62, 0.48], [0.3, 0.95, 0.85]), false, 'the other hand is down');
 });
 
 test('a hand in view finds its arm when the body model puts the wrist below the picture', () => {

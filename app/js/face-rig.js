@@ -29,19 +29,22 @@ export function resized({ w, h, px }, width, height) {
 
 const hex = (color) => `#${color.map((n) => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, '0')).join('')}`;
 const darker = (color, by) => color.map((n) => n * by);
+const throat = (inside) => [inside[0] * 0.56, inside[1] * 0.4, inside[2] * 0.44];
+const tongue = (inside) => [inside[0] * 1.12 + 8, inside[1] * 0.72, inside[2] * 0.8];
 
 // ---- The face to start with --------------------------------------------------------
 
-// Closed it is a line, open a plain hole: lips around it would look like a kiss.
+// Closed it is a line, open a dark hole with a tongue at the bottom: lips around it would
+// look like a kiss, and a hole as pale as the lips isn't seen to be open.
 const lipShapes = (lip, inside) => {
-  const colors = { '#': hex(lip), '+': hex(inside) };
+  const colors = { '#': hex(lip), '+': hex(throat(inside)), o: hex(tongue(inside)) };
   return {
     closed: drawn(['............', '############', '############', '............'], colors),
     smile: drawn(['##........##', '####....####', '.##########.', '...######...'], colors),
     frown: drawn(['...######...', '.##########.', '####....####', '##........##'], colors),
-    open: drawn(['.++++++++++.', ...Array(5).fill('++++++++++++'), '.++++++++++.', '..++++++++..'], colors),
-    openSmile: drawn([...Array(5).fill('++++++++++++'), '.++++++++++.', '.++++++++++.', '...++++++...'], colors),
-    openFrown: drawn(['...++++++...', '.++++++++++.', '.++++++++++.', ...Array(5).fill('++++++++++++')], colors),
+    open: drawn(['.++++++++++.', ...Array(4).fill('++++++++++++'), '++oooooooo++', '.+oooooooo+.', '..oooooooo..'], colors),
+    openSmile: drawn([...Array(5).fill('++++++++++++'), '.+oooooooo+.', '.+oooooooo+.', '...oooooo...'], colors),
+    openFrown: drawn(['...++++++...', '.++++++++++.', '.++++++++++.', ...Array(3).fill('++++++++++++'), ...Array(2).fill('++oooooooo++')], colors),
   };
 };
 
@@ -51,7 +54,7 @@ export function lipsOf(mouth) {
   const { x, y, wide, widest, high, ownHigh, lip, inside } = mouth ?? { x: 4, y: 6.5, wide: 2, widest: 2, high: 2, ownHigh: 0, lip: [180, 95, 86], inside: [119, 63, 57] };
   return {
     style: 'paint', x, y, w: wide * (ownHigh ? 1 : 0.95), h: 0.44,
-    widen: 0.3, widenTalk: 0.1 + (widest - wide) * 0.6, thick: 0.25, curve: 0.4, openMin: Math.max(0.16, ownHigh), openMax: ownHigh * 0.8 + high * 0.44, switchAt: 0.12,
+    widen: 0.3, widenTalk: 0.35 + (widest - wide) * 0.6, thick: 0.25, curve: 0.4, openMin: Math.max(0.16, ownHigh), openMax: ownHigh * 0.5 + high * 0.68, switchAt: 0.12,
     line: hex(darker(lip, 0.75)), inside: hex(inside), teeth: '#f4f0e8', showTeeth: true,
     shapes: lipShapes(lip, inside),
   };

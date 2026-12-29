@@ -108,8 +108,11 @@ export function expression(score, mirror, shape = null, pixels = 720) {
   ];
 }
 
+const QUICK = 170; // milliseconds a lid needs at most to go down in a blink
+
 // One eyelid. It closes at a mark and opens as soon as the lid is clearly on its way
-// up again, instead of waiting until the eye is wide open.
+// up again, instead of waiting until the eye is wide open. A camera often misses the
+// moment a blink is deepest, so a lid that drops all at once counts before the mark.
 export class Lid {
   constructor() {
     this.shut = false;
@@ -117,24 +120,36 @@ export class Lid {
     this.peak = 0;
     this.low = 0; // lowest score since the lid went up
     this.since = null;
+    this.past = []; // the last scores: [time, score]
+    this.quickAt = null; // since when it is shut for having dropped, not for its score
   }
 
   // `wait`: milliseconds the score has to stay above the mark. `way`: the part of the
   // way back that counts as open.
   next(score, mark, time, dt, wait = 0, way = 0.35) {
+    // Down and up again within a moment is a blink, even where a hand calls for patience.
+    const blinked = wait && this.since !== null && score <= mark && time - this.since < QUICK;
     this.since = score > mark ? this.since ?? time : null;
+    this.past = this.past.filter(([at]) => time - at <= QUICK && at < time);
+    const drops = !wait && score > mark * 0.75 && score - Math.min(score, ...this.past.map(([, old]) => old)) > mark * 0.84;
+    this.past.push([time, score]);
     if (this.shut) {
       this.peak = Math.max(score, lerp(this.peak, score, 1 - Math.exp(-dt / 1.5)));
-      if (score < this.peak - way * Math.max(0.1, this.peak - this.open) || score < mark * 0.6) {
+      if (score > mark) this.quickAt = null;
+      // Eyes that drop and stay half open look down at something.
+      const looks = this.quickAt !== null && time - this.quickAt > QUICK;
+      if (looks || score < this.peak - way * Math.max(0.1, this.peak - this.open) || score < mark * 0.6) {
         this.shut = false;
         this.low = score;
       }
     } else {
       if (score < mark * 0.8) this.open = lerp(this.open, Math.min(score, 0.4), 1 - Math.exp(-dt / 2));
       this.low = score < mark * 0.75 ? 0 : Math.min(this.low, score);
-      if (this.since !== null && time - this.since >= wait && score > this.low + 0.08) {
+      const deep = this.since !== null && time - this.since >= wait;
+      if (((deep || drops) && score > this.low + 0.08) || blinked) {
         this.shut = true;
         this.peak = score;
+        this.quickAt = deep ? null : time;
       }
     }
     return this.shut;
@@ -143,6 +158,7 @@ export class Lid {
   lift(score) {
     this.shut = false;
     this.since = null;
+    this.past = [];
     this.low = score;
   }
 }

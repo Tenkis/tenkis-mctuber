@@ -73,6 +73,19 @@ export function pairHands(hands, image, sides, aspect, share = 1, last = null, f
 // a moment.
 export const isThere = (hand) => (hand && (!hand.lost || hand.times >= (hand.onFace ? ENOUGH : 2)) ? hand : null);
 
+// One hand is up, and the model gives it to both arms, or lifts the other forearm halfway to
+// it: the arm that it's less sure of only borrows it. `mine`, `other`: which points of the
+// body are the two arms.
+export function borrows(image, mine, other, aspect) {
+  const [wrist, elbow, shoulder, taken, across] = [mine.wrist, mine.elbow, mine.shoulder, other.wrist, other.shoulder].map((i) => image[i]);
+  const apart = (a, b) => Math.hypot((a.x - b.x) * aspect, a.y - b.y);
+  const wide = Math.max(0.02, apart(shoulder, across));
+  const less = taken.visibility - wrist.visibility;
+  const same = wrist.visibility < 0.65 && less > 0.15 && wrist.y < shoulder.y + wide * 0.15 && apart(wrist, taken) < wide * 0.9;
+  const halfway = wrist.visibility < 0.55 && less > 0.22 && taken.y < across.y && elbow.y > shoulder.y + wide * 0.15 && wrist.y < elbow.y + wide * 0.1;
+  return same || halfway;
+}
+
 // The body's points with the wrist put where the hand is: [image, world].
 export function wristAtHand(image, world, { elbow, wrist }, hand, aspect) {
   const [from, to] = [image[elbow], hand.at];

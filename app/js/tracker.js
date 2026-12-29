@@ -7,7 +7,7 @@ import { Lean } from './lean.js';
 import { OneEuro, tuning } from './motion.js';
 import { Known, spotOf, steadyWidth, VIEW, Walk, widthAt } from './place.js';
 import { PACE, Pace, Raised } from './pace.js';
-import { elbowShows, isThere, pairHands, Sight, wristAtHand } from './hands.js';
+import { borrows, elbowShows, isThere, pairHands, Sight, wristAtHand } from './hands.js';
 import { BONES as LONG, rayOf, Reach } from './reach.js';
 import { coveredBy, expression, faceShape, Lips } from './signs.js';
 import {
@@ -434,7 +434,7 @@ export class Tracker {
     this.tune = this.#tuned();
     const turn = this.count++;
     const even = turn % 2 === 0;
-    const wholeBody = focus ? !focus.closeUp : options.mode === 'body';
+    const wholeBody = focus ? !focus.closeUp || this.#stepsBack(now) : options.mode === 'body';
     const usePose = models.pose && (options.armTracking || options.bodyTracking);
     const useHands = models.hands && options.armTracking && !options.fast;
     const cost = costs.face + costs.pose + costs.hands / 3;
@@ -463,8 +463,9 @@ export class Tracker {
     const due = options.armEvery > 1 ? turn % options.armEvery === 0 : even || !inTurns || wholeBody;
     if (usePose && due) {
       // The body model stays with what it has found. An empty picture makes it search again.
-      const anew = this.stranger && now - this.stranger > 500;
-      if (anew) this.stranger = now;
+      const anew = (this.stranger && now - this.stranger > 500) || (this.raised.lost(now) && now - (this.soughtAt ?? 0) > 600);
+      if (anew) this.soughtAt = now;
+      if (anew && this.stranger) this.stranger = now;
       const { landmarks, worldLandmarks } = this.#run('pose', anew ? (this.empty ??= emptyPicture()) : picture, now);
       const body = landmarks[0] && inPicture(landmarks[0]);
       this.#body(worldLandmarks[0], body, now);
@@ -482,6 +483,14 @@ export class Tracker {
     } else if (focus.found && now - this.bodyAt > 400) focus.lose();
   }
 
+  // Somebody a video begins close up with, and who walks away from the camera later.
+  #stepsBack(now) {
+    if (!this.bodySeen || now - this.bodySeen.at > 300) return this.back;
+    const { videoWidth, videoHeight } = this.video;
+    const size = squareAroundHead(this.bodySeen.points, videoWidth, videoHeight)?.[2];
+    return (this.back = size < (this.back ? 0.26 : 0.22) * Math.max(videoWidth, videoHeight));
+  }
+
   // Somebody far away has too small a face for the model, so the head is enlarged.
   // Somebody close by is seen better in the whole picture.
   #headWindow(body) {
@@ -495,7 +504,7 @@ export class Tracker {
   }
 
   // `whole`: somebody stands there, not at a desk. `far`: the face comes from the enlarged head, seen
-  // from this angle. It only tells where the head points; eyes and mouth are too blurred.
+  // from this angle. Eyes and mouth count only while they aren't too blurred.
   #face(result, inPicture, now, whole = false, far = null) {
     const matrix = result.facialTransformationMatrixes[0];
     if (!matrix) return;
@@ -527,7 +536,12 @@ export class Tracker {
       this.faceAt = now;
       this.faceTurn = qFromYPR(yaw, pitch, roll);
       if (Math.abs(pitch) < 0.15 && this.nod != null) this.nodAhead = lerp(this.nodAhead ?? this.nod, this.nod, 0.05);
-      this.rig.setFace({ q: this.faceTurn, p: this.facePlace ?? null, eyes: null, jaw: 0, sure: true }, now);
+      // Mouth and eyes, as long as there is enough of them in the video to be enlarged.
+      const pixels = this.heads.square[2];
+      this.lipsClear = pixels > (this.lipsClear ? 90 : 105);
+      this.eyesClear = pixels > (this.eyesClear ? 125 : 140);
+      const seen = this.lipsClear ? this.#mimic(result, result.faceLandmarks[0], 1, pixels, this.#covered(points, now), now) : { jaw: 0 };
+      this.rig.setFace({ q: this.faceTurn, p: this.facePlace ?? null, eyes: this.eyesClear ? seen.eyes ?? null : null, live: this.eyesClear ? seen.live : undefined, jaw: seen.jaw, sure: true }, now);
       return;
     }
     // A head that leaps for a picture or two is a mistake of the model.
@@ -540,6 +554,26 @@ export class Tracker {
       .tune(this.tune.head)
       .next([...qToYPR(head.q), head.p[0] / 20, head.p[1] / 20], now);
 
+    this.faceAt = now;
+    this.faceTurn = qFromYPR(yaw, pitch, roll);
+    this.facePlace = this.#overFeet([x * 20, y * 20], now);
+    const { videoWidth, videoHeight } = this.video;
+    const aspect = videoWidth / videoHeight;
+    const covered = this.#covered(points, now);
+    // What a hand has begun to cover is seen crooked, so then this follows slowly.
+    this.openTurn = this.openTurn && (covered.eyes || covered.mouth) ? qSlerp(this.openTurn, this.faceTurn, 0.1) : this.faceTurn;
+    this.faceTall = lerp(this.faceTall ?? faceHeight(points, aspect), faceHeight(points, aspect), 0.1);
+    this.rig.setFace({ q: this.faceTurn, p: this.facePlace, ...this.#mimic(result, points, aspect, videoHeight, covered, now), sits: !whole && !this.focus, sure: true }, now);
+  }
+
+  #covered(points, now) {
+    return coveredBy(this.#handsNear(now), points, this.video.videoWidth / this.video.videoHeight);
+  }
+
+  // What eyes, brows and mouth do. `aspect` and `pixels`: width to height, and height, of
+  // the picture that the points were measured in.
+  #mimic(result, points, aspect, pixels, covered, now) {
+    const { mirror } = this.options;
     const score = {};
     for (const c of result.faceBlendshapes[0]?.categories ?? []) score[c.categoryName] = c.score;
     const blinkOf = (side) => score[`eyeBlink${side}`] ?? 0;
@@ -549,20 +583,11 @@ export class Tracker {
     const [left, right] = this.filters.eyes
       .tune({ minCutoff: 14, beta: 2 })
       .next((mirror ? ['Right', 'Left'] : ['Left', 'Right']).map((side) => eye({ left: 'Left', right: 'Right' }[this.options.eye] ?? side)), now);
-
-    this.faceAt = now;
-    this.faceTurn = qFromYPR(yaw, pitch, roll);
-    this.facePlace = this.#overFeet([x * 20, y * 20], now);
-    const { videoWidth, videoHeight } = this.video;
-    const aspect = videoWidth / videoHeight;
-    const covered = coveredBy(this.#handsNear(now), points, aspect);
-    // What a hand has begun to cover is seen crooked, so then this follows slowly.
-    this.openTurn = this.openTurn && (covered.eyes || covered.mouth) ? qSlerp(this.openTurn, this.faceTurn, 0.1) : this.faceTurn;
-    this.faceTall = lerp(this.faceTall ?? faceHeight(points, aspect), faceHeight(points, aspect), 0.1);
-    const lips = this.lips.next(points, aspect, videoHeight, now);
+    const lips = this.lips.next(points, aspect, pixels, now);
     const jaw = covered.mouth ? 0 : Math.max(lips, (score.jawOpen ?? 0) - (score.mouthClose ?? 0) * 0.5, 0);
     const smile = ((score.mouthSmileLeft ?? 0) + (score.mouthSmileRight ?? 0)) / 2;
-    this.rig.setFace({ q: this.faceTurn, p: this.facePlace, eyes: { left, right, smile, covered }, live: expression(score, mirror, faceShape(points, matrix.data, aspect), videoHeight), jaw, sits: !whole && !this.focus, sure: true }, now);
+    const matrix = result.facialTransformationMatrixes[0].data;
+    return { eyes: { left, right, smile, covered }, live: expression(score, mirror, faceShape(points, matrix, aspect), pixels), jaw };
   }
 
   #tiny(points) {
@@ -720,7 +745,8 @@ export class Tracker {
       const ids = sides[side];
       const held = this.held[side];
       const hand = held && this.hands.worldLandmarks[held.index];
-      const shows = this.sight.next(side, image[ids.elbow], image[ids.wrist], { inside: inside(ids.wrist, hand ? 0.12 : 0.02) || this.#reachesOut(image, ids, inside), hand: Boolean(hand), enough: this.tune.armSeen }, now);
+      const borrowed = !hand && !desk && borrows(image, ids, sides[side === 'L' ? 'R' : 'L'], aspect);
+      const shows = !borrowed && this.sight.next(side, image[ids.elbow], image[ids.wrist], { inside: inside(ids.wrist, hand ? 0.12 : 0.02) || this.#reachesOut(image, ids, inside), hand: Boolean(hand), enough: this.tune.armSeen }, now);
       const [seen, deep] = [image, world].map((points) => [ids.shoulder, ids.elbow, ids.wrist].map((i) => points[i]));
       const up = this.raised.stays(side, seen, deep, { shows, hand: Boolean(hand) }, now) || (desk && this.rests.stays(side, seen[2], Boolean(hand), now));
       if (up || !shows) {
