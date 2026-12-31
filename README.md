@@ -25,7 +25,7 @@ Download the file for your computer from [Releases](../../releases). You also ne
 
 ## Getting your character into a stream or call
 
-1. **OBS or Streamlabs, as a Browser source (best for streams):** press **Copy** in the **Stream** section. In OBS choose *Sources → + → Browser*, paste the address (usually `http://127.0.0.1:8420/overlay`) and set the size of your canvas, such as 1920 × 1080. The background is transparent. MCTuber then shows **OBS connected**.
+1. **OBS or Streamlabs, as a Browser source (best for streams):** press **Copy** in the **Stream** section. In OBS choose *Sources → + → Browser*, paste the address (usually `http://127.0.0.1:8420/overlay`) and set the size of your canvas, such as 1920 × 1080. The background is transparent. MCTuber then shows **OBS connected**. If OBS was open before MCTuber, the source stays empty: select it and press *Refresh*. With *Refresh browser when scene becomes active* ticked in its properties, OBS does that each time you switch to the scene.
 2. **Discord, Zoom or Teams, as your camera:** on Windows, press **Set up the camera** in the **Stream** section once, then choose *Tenki's MCTuber* as the camera in the call. You don't need OBS for this. On Mac and Linux, add the character to OBS as above, press *Start Virtual Camera* in OBS and choose the OBS camera in the call.
 3. **Anything that can share a window:** press **Output window** and share that window. It shows only the character, on green if you haven't chosen a background. In OBS, a *Chroma Key* filter takes the green away.
 

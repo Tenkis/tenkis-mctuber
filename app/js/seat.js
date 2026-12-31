@@ -1,5 +1,6 @@
 // The stool somebody sits on at a desk. It stands on the floor and goes along.
 import * as THREE from '/vendor/three/three.module.js';
+import { pen } from './pen.js';
 
 export const SEAT = 10; // height of its top; the hips of a sitting character are 2 above
 
@@ -11,7 +12,7 @@ const grain = (x, y) => {
 
 function planks() {
   const canvas = Object.assign(document.createElement('canvas'), { width: 16, height: 16 });
-  const ctx = canvas.getContext('2d');
+  const ctx = pen(canvas);
   for (let y = 0; y < 16; y++) {
     for (let x = 0; x < 16; x++) {
       ctx.fillStyle = y % 4 === 3 ? '#87602f' : WOOD[Math.floor(grain(x >> 2, y) * WOOD.length)];

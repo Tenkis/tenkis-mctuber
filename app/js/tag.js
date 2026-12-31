@@ -1,5 +1,6 @@
 // The name above the head, in letters made of square dots or in smooth ones.
 import * as THREE from '/vendor/three/three.module.js';
+import { pen } from './pen.js';
 
 const DOTS = '700 16px Consolas, "Courier New", monospace';
 const SMOOTH = '600 72px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
@@ -65,7 +66,7 @@ export class NameTag {
 
     const { size, room, shift, print } = look.font === 'smooth' ? smooth(text) : dotted(text);
     const canvas = Object.assign(document.createElement('canvas'), { width: size[0] + 2 * room[0], height: size[1] + 2 * room[1] });
-    const ctx = canvas.getContext('2d');
+    const ctx = pen(canvas);
     ctx.fillStyle = `rgb(${parts(look.backColor).join(' ')} / ${look.back})`;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (look.shadow) {

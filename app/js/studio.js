@@ -13,7 +13,8 @@ import { isActing, jawOpen, jawWide, POSES, Rig } from './motion.js';
 import { PARTICLE_NAMES } from './particles.js';
 import { Player, pointInVideo } from './player.js';
 import { Recorder } from './recorder.js';
-import { choice, el, flag, showRange, slider, tint } from './rows.js';
+import { pen } from './pen.js';
+import { choice, command, el, flag, MAC, showRange, slider, tint, undoes } from './rows.js';
 import { setupSearch } from './search.js';
 import { autoExpressions, PAINTER, paintedBefore } from './auto-face.js';
 import { composeFace, EXPRESSIONS, normalizeSkin, packExpressions, readFace, unpack, unpackExpressions } from './skin-core.js';
@@ -23,11 +24,9 @@ import { Tracker } from './tracker.js';
 
 const $ = (id) => document.getElementById(id);
 const bridge = window.mctuber;
-const MAC = bridge.system === 'darwin';
 // Texts that name a system's own settings have one version for each.
 const SYSTEM = { darwin: 'Mac', linux: 'Linux' }[bridge.system] ?? '';
 const problemText = (device, problem) => t(`${device}${problem}${problem === 'Denied' ? SYSTEM : ''}`);
-const command = (e) => (MAC ? e.metaKey : e.ctrlKey);
 
 // ---- Settings ---------------------------------------------------------------
 
@@ -141,7 +140,7 @@ function drawFace(canvas, eyesShut, mouth) {
   canvas.width = canvas.height = n;
   const image = new ImageData(n, n);
   for (let i = 0; i < n * n; i++) image.data.set(unpack((face[n * n + i] & 255) > 127 ? face[n * n + i] : face[i]), i * 4);
-  canvas.getContext('2d').putImageData(image, 0, 0);
+  pen(canvas).putImageData(image, 0, 0);
 }
 
 function skinChanged() {
@@ -193,20 +192,32 @@ async function openSkinFile(file) {
   }
 }
 
+// Windows doesn't know the type of every file. Its name tells as well.
+const isPng = (file) => file.type === 'image/png' || /\.png$/i.test(file.name);
+const isPicture = (file) => file.type.startsWith('image/') || /\.(png|jpe?g|jfif|webp|gif|avif|bmp)$/i.test(file.name);
+const isVideo = (file) => file.type.startsWith('video/') || /\.(mp4|m4v|mov|mkv|webm|avi|flv|wmv|mpe?g|m2?ts|3gp|ogv)$/i.test(file.name);
+
 // A dropped picture: a skin or a cape by its size, or else the background.
 async function openPicture(file) {
-  if (!file?.type.startsWith('image/')) return openSkinFile(file);
   const { width, height } = await createImageBitmap(file).catch(() => ({}));
-  const skinSized = file.type === 'image/png' && width >= 64 && width <= 1024 && width % 64 === 0 && (height === width || height * 2 === width);
+  const skinSized = isPng(file) && width >= 64 && width <= 1024 && width % 64 === 0 && (height === width || height * 2 === width);
+  if (!width && !isPng(file)) return notify(t('dropBad'));
   // Something this small was meant to be a skin.
   if (!width || skinSized || (Math.max(width, height) <= 128 && !isCape({ width, height }))) return openSkinFile(file);
-  if (file.type === 'image/png' && isCape({ width, height })) {
+  if (isPng(file) && isCape({ width, height })) {
     const url = URL.createObjectURL(file);
     wearCape('', encode(await readImage(url)));
     URL.revokeObjectURL(url);
     return notify('');
   }
-  showBackground(await bridge.dropBackground(file).catch(backgroundFailed));
+  try {
+    const background = await bridge.dropBackground(file);
+    if (!background) return notify(t('dropBad'));
+    showBackground(background);
+    notify('');
+  } catch (err) {
+    backgroundFailed(err);
+  }
 }
 
 function wearCape(name, png) {
@@ -244,8 +255,10 @@ addEventListener('drop', (e) => {
   e.preventDefault();
   document.body.classList.remove('dropping');
   const [file] = e.dataTransfer.files;
-  if (/\.json$/i.test(file?.name)) return openSettings(file);
-  if (!file?.type.startsWith('video/')) return openPicture(file);
+  if (!file) return;
+  if (/\.json$/i.test(file.name)) return openSettings(file);
+  if (isPicture(file)) return openPicture(file);
+  if (!isVideo(file)) return notify(t('dropBad'));
   if (openTab !== 'tab-clip' || document.body.classList.contains('folded')) selectTab($('tab-clip'));
   openClip(file);
 });
@@ -481,7 +494,7 @@ const showCamera = () => {
   $('camera').hidden = !(tracker.running && s.showCamera) || player.open;
   $('camera').classList.toggle('mirrored', s.mirror);
 };
-const reloadModels = () => tracker.running && tracker.loadModels().catch(trackingFailed);
+const reloadModels = () => (opening ? (again = true) : tracker.running && tracker.loadModels().catch(trackingFailed));
 
 // What else has to happen when a setting changes.
 const EFFECTS = {
@@ -534,7 +547,8 @@ const EFFECTS = {
     s.armModel = s.fast ? 'lite' : 'full';
     lookChanged();
     sizeCameraOut();
-    restartCamera();
+    if (player.open) reloadModels();
+    else restartCamera();
   },
 };
 
@@ -800,6 +814,7 @@ function trackingFailed(err) {
 }
 
 let opening = false;
+let again = false; // something was changed while it was opening
 function showTrackingButtons() {
   const button = $('camera-toggle');
   button.disabled = opening;
@@ -810,11 +825,21 @@ function showTrackingButtons() {
   showCamera();
 }
 
-const restartCamera = () => tracker.running && !player.open && startCamera();
+const restartCamera = () => (opening ? (again = true) : tracker.running && !player.open && startCamera());
+
+// The camera or the video is open, or it failed. What was changed meanwhile counts as well.
+function opened() {
+  opening = false;
+  const changed = again;
+  again = false;
+  if (changed && player.open) reloadModels();
+  else if (changed) return startCamera();
+  showTrackingButtons();
+}
 
 async function startCamera() {
   if (opening) return;
-  clearTimeout(retry);
+  clearTimeout(retries.videoinput);
   if (player.open) closeClip();
   if (isActing(s.pose)) setPose('rahat'); // it would hide what the camera sees
   notify('');
@@ -833,10 +858,9 @@ async function startCamera() {
     tracker.stop();
     trackingFailed(err);
   }
-  opening = false;
   remember();
-  showTrackingButtons();
   listDevices();
+  return opened();
 }
 
 // What was on, for the next time the app opens.
@@ -848,21 +872,27 @@ function remember() {
 }
 
 // A cable that slipped out is back in a moment: try again by ourselves for a while.
-let retry = 0;
-function comeBack(tries) {
-  clearTimeout(retry);
-  retry = setTimeout(async () => {
-    if (tracker.running || opening || player.open) return;
-    const here = (await navigator.mediaDevices.enumerateDevices()).some((d) => d.kind === 'videoinput' && (!s.cameraId || d.deviceId === s.cameraId));
-    if (here) return startCamera();
-    if (tries > 1) comeBack(tries - 1);
+const retries = {}; // timers by kind of device
+function comeBack(kind, key, needless, start, tries = 90) {
+  clearTimeout(retries[kind]);
+  retries[kind] = setTimeout(async () => {
+    if (needless()) return;
+    const here = (await navigator.mediaDevices.enumerateDevices()).some((d) => d.kind === kind && (!s[key] || d.deviceId === s[key]));
+    if (here) return start();
+    if (tries > 1) comeBack(kind, key, needless, start, tries - 1);
   }, 2000);
 }
 
 tracker.onLost = (err) => {
   showTrackingButtons();
   notify(err ? t('trackFail') : t('camLost'));
-  if (!err) comeBack(90);
+  if (!err) comeBack('videoinput', 'cameraId', () => tracker.running || opening || player.open, startCamera);
+};
+
+mic.onLost = () => {
+  $('mic-toggle').setAttribute('aria-pressed', false);
+  notify(t('micLost'));
+  comeBack('audioinput', 'micId', () => mic.running, startMic);
 };
 
 // ---- A recorded video instead of the camera --------------------------------------------------------------------
@@ -898,9 +928,9 @@ async function openClip(file) {
   } catch (err) {
     trackingFailed(err);
   }
-  opening = false;
-  showTrackingButtons();
-  player.play();
+  if (!player.open) again = false; // closed meanwhile
+  opened();
+  if (player.open) player.play();
 }
 
 function closeClip(mode = s.cameraMode) {
@@ -932,7 +962,7 @@ tracker.onPerson = (closeUp) => {
   showSettings();
 };
 $('clip-toggle').addEventListener('click', () => player.toggle());
-$('clip-time').addEventListener('input', (e) => (player.video.currentTime = e.target.value * player.video.duration));
+$('clip-time').addEventListener('input', (e) => player.goTo(Number(e.target.value)));
 player.video.addEventListener('seeked', () => tracker.jumped());
 $('clip-picture').addEventListener('click', (e) => {
   const point = pointInVideo(player.video, $('clip-picture').getBoundingClientRect(), e.clientX, e.clientY, s.mirror);
@@ -996,6 +1026,7 @@ async function calibrate() {
 $('calibrate').addEventListener('click', calibrate);
 
 async function startMic() {
+  clearTimeout(retries.audioinput);
   const known = [...$('mic-list').options].some((o) => o.value === s.micId);
   try {
     await mic.start(known ? s.micId : '', s.noise);
@@ -1045,10 +1076,14 @@ async function toggleRecording() {
       recorder.stopped.catch(() => recorder.running && toggleRecording());
     } else {
       recordToEnd = false;
-      const file = await recorder.stop();
-      $('saved-file').textContent = file.split(/[\\/]/).pop();
-      $('saved').hidden = false;
-      setTimeout(() => ($('saved').hidden = true), 12000);
+      const { file, cut } = await recorder.stop();
+      if (!file) notify(t('recordFail'));
+      else {
+        if (cut) notify(t(`recordCut${cut}`));
+        $('saved-file').textContent = file.split(/[\\/]/).pop();
+        $('saved').hidden = false;
+        setTimeout(() => ($('saved').hidden = true), 12000);
+      }
     }
   } catch (err) {
     console.error(err);
@@ -1072,7 +1107,11 @@ $('open-videos').addEventListener('click', () => bridge.showVideo(''));
 
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
-  if (command(e) && e.key.toLowerCase() === 'z') return editor.undo();
+  if (undoes(e)) {
+    // In a text field that takes back what was typed.
+    const typing = e.target.matches('input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file])');
+    return typing || editor.undo();
+  }
   if (command(e) && e.key.toLowerCase() === 'f') {
     e.preventDefault();
     document.body.classList.remove('folded', 'bare');

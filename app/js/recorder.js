@@ -72,13 +72,24 @@ export class Recorder {
     this.media = media;
     await this.file.open(mimeType.includes('mp4') ? 'mp4' : 'webm');
     // Written piece by piece, so a crash costs a second and not the whole video.
+    // `stopped` fails as soon as nothing more can be recorded, and `cut` says why.
     this.writing = Promise.resolve();
-    media.ondataavailable = ({ data }) => {
-      if (data.size) this.writing = this.writing.then(async () => this.file.write(new Uint8Array(await data.arrayBuffer())));
-    };
+    this.cut = null;
     this.stopped = new Promise((resolve, reject) => {
+      const end = (why, err) => {
+        console.warn('the recording ends early:', err.message);
+        this.cut ??= why;
+        reject(err);
+      };
       media.onstop = resolve;
-      media.onerror = (e) => reject(e.error);
+      media.onerror = (e) => end('Graphics', e.error);
+      media.ondataavailable = ({ data }) => {
+        if (!data.size || this.cut) return;
+        this.writing = this.writing.then(async () => this.file.write(new Uint8Array(await data.arrayBuffer())));
+        this.writing.catch((err) => end('Disk', err));
+      };
+      // MP4 describes its pictures once, and those made by a driver that started anew are different.
+      if (mimeType.includes('mp4')) this.stage.onLost = () => end('Graphics', new Error('the graphics driver started anew'));
     });
     this.stopped.catch(() => {});
     media.start(1000);
@@ -108,7 +119,7 @@ export class Recorder {
     this.stage?.setFrame(frame);
   }
 
-  // Resolves to the saved file's path.
+  // Resolves to { file: path of what was saved, or null, cut: 'Disk', 'Graphics' or null }.
   async stop() {
     this.running = false;
     try {
@@ -117,12 +128,14 @@ export class Recorder {
         await this.stopped;
       }
       await this.writing;
+    } catch {
+      // `cut` says it
     } finally {
       this.stage?.dispose();
       this.host?.remove();
       this.audio?.close();
       this.stage = this.host = this.audio = this.media = null;
     }
-    return this.file.close();
+    return { file: await this.file.close(), cut: this.cut };
   }
 }

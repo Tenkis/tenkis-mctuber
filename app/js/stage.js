@@ -50,12 +50,8 @@ export class Stage {
     this.mode = mode;
     this.backdrop = document.createElement('div');
     this.backdrop.className = 'backdrop';
-    this.canvas = document.createElement('canvas');
-    host.append(this.backdrop, this.canvas);
-
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setClearColor(0, 0);
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    host.append(this.backdrop);
+    this.#makeRenderer();
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(24, 1, 1, 1200);
     this.avatar = new Avatar();
@@ -76,10 +72,36 @@ export class Stage {
     this.tag = new NameTag(this.scene);
 
     this.last = 0;
+    this.seconds = 0;
     this.fps = 0;
     this.resizer = new ResizeObserver(() => this.#resize());
     this.resizer.observe(host);
     requestAnimationFrame((t) => this.#tick(t));
+  }
+
+  // The canvas and what draws on it. Both are made anew once the graphics driver has started
+  // anew: the old canvas shows its pictures again, but doesn't give them to a recording.
+  #makeRenderer() {
+    const canvas = document.createElement('canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    renderer.setClearColor(0, 0);
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    canvas.addEventListener('webglcontextlost', () => this.gone || this.onLost?.());
+    canvas.addEventListener('webglcontextrestored', () => {
+      if (this.gone || this.canvas !== canvas) return;
+      try {
+        this.#makeRenderer();
+      } catch (err) {
+        console.warn('still drawing on the old canvas:', err.message);
+      }
+    });
+    if (this.canvas) {
+      renderer.shadowMap.enabled = this.renderer.shadowMap.enabled;
+      this.canvas.replaceWith(canvas);
+      this.renderer.dispose();
+    } else this.host.append(canvas);
+    Object.assign(this, { canvas, renderer, size: null });
+    this.#resize();
   }
 
   setLook(look) {
@@ -209,20 +231,31 @@ export class Stage {
   #resize() {
     const { clientWidth: w, clientHeight: h } = this.host;
     if (!w || !h || !this.look) return;
-    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio) * this.look.scale);
-    this.renderer.setSize(w, h, false);
+    const size = [w, h, Math.min(2, devicePixelRatio) * this.look.scale];
+    const changed = String(size) !== String(this.size);
+    if (changed) {
+      this.size = size;
+      this.renderer.setPixelRatio(size[2]);
+      this.renderer.setSize(w, h, false);
+    }
+    this.#resizeBackdrop(w, h);
+    this.#aim(this.look.drift ? this.seconds : 0);
+    // A new size empties the picture, and the next one may only come after it was shown.
+    if (changed && this.shown) this.renderer.render(this.scene, this.camera);
+  }
+
+  #resizeBackdrop(w, h) {
     const { backdrop, figure } = this.filters(h);
     this.backdrop.style.filter = backdrop;
     this.canvas.style.filter = figure;
     const media = this.backdrop.firstChild;
-    if (!media) return this.#aim(0);
+    if (!media) return;
     const { fit, spill, filter } = this.picture(h);
     // A pattern of the picture, side by side: only the page can do that.
     const tiled = fit === 'tile' && media.tagName === 'IMG';
     this.backdrop.style.backgroundImage = tiled ? `url("${media.src}")` : '';
     media.style.visibility = tiled ? 'hidden' : '';
     Object.assign(media.style, { objectFit: fit === 'tile' ? 'none' : fit, filter, inset: `${-spill}px`, width: `${w + 2 * spill}px`, height: `${h + 2 * spill}px` });
-    this.#aim(0);
   }
 
   // Points the camera. `drift` seconds move it slowly around the character.
@@ -289,7 +322,7 @@ export class Stage {
     this.avatar.apply(this.shown);
     const followed = Boolean(this.behind);
     const follows = this.#follow(Math.min(0.1, elapsed / 1000));
-    const seconds = (performance.timeOrigin + now) / 1000 % 1e5;
+    const seconds = (this.seconds = (performance.timeOrigin + now) / 1000 % 1e5);
     this.particles.update(seconds);
     this.ground.update(seconds, this.shown.g);
     this.seat.update(this.look.legs ? this.shown.s : 0, this.shown.o[0], this.shown.o[2]);

@@ -1,5 +1,7 @@
 // Capes. The pictures here are made up by us; others come from a file or from the
 // player's own Minecraft account.
+import { pen } from './pen.js';
+
 export const CAPE_NAMES = ['none', 'plain', 'grass', 'royal', 'night', 'file'];
 
 const noise = (x, y) => {
@@ -31,10 +33,10 @@ export function drawCape(kind, color, picture) {
   if (!design && !(kind === 'file' && picture)) return null;
   const scale = design ? 1 : Math.max(1, Math.min(16, Math.floor(picture.width / 64) || 1));
   const canvas = Object.assign(document.createElement('canvas'), { width: 64 * scale, height: 64 * scale });
-  const ctx = canvas.getContext('2d');
+  const ctx = pen(canvas);
   if (!design) {
     const source = Object.assign(document.createElement('canvas'), { width: picture.width, height: picture.height });
-    source.getContext('2d').putImageData(picture, 0, 0);
+    pen(source).putImageData(picture, 0, 0);
     ctx.imageSmoothingEnabled = false;
     // Old capes were saved without the empty space around them: 22 x 17 per layer.
     const [w, h] = picture.width % 22 === 0 || picture.width % 46 === 0 ? [picture.width / (picture.width % 46 === 0 ? 46 : 22), picture.height] : [0, 0];

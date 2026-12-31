@@ -1,5 +1,6 @@
 // A floor of blocks under the character, patterns made up here.
 import * as THREE from '/vendor/three/three.module.js';
+import { pen } from './pen.js';
 
 // Wide and deep enough to walk about on, with room for a step at every edge.
 const [WIDTH, HEIGHT, DEPTH] = [96, 16, 72];
@@ -33,7 +34,7 @@ const FLOORS = {
 export const FLOOR_NAMES = ['none', 'shadow', ...Object.keys(FLOORS)];
 
 function paint(canvas, color, side, beat = 0) {
-  const ctx = canvas.getContext('2d');
+  const ctx = pen(canvas);
   for (let y = 0; y < canvas.height; y++) {
     for (let x = 0; x < canvas.width; x++) {
       ctx.fillStyle = color(x, y, side, beat);
@@ -45,7 +46,7 @@ function paint(canvas, color, side, beat = 0) {
 // The squares of the dance floor in new colours. They are painted whole, because this
 // happens twice a second while somebody dances.
 function light(canvas, beat) {
-  const ctx = canvas.getContext('2d');
+  const ctx = pen(canvas);
   for (let y = 0; y < canvas.height; y += 8) {
     for (let x = 0; x < canvas.width; x += 8) {
       ctx.fillStyle = FLOORS.disco(x + 1, y + 1, false, beat);

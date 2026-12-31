@@ -24,6 +24,7 @@ export class Player {
       });
       // A sound file, or a video this computer can only play the sound of.
       if (!this.video.videoWidth) throw new Error('no picture in this file');
+      if (this.video.duration === Infinity) await this.#measure();
     } catch (err) {
       this.close();
       throw err;
@@ -48,6 +49,23 @@ export class Player {
   toggle() {
     if (this.video.paused) this.play();
     else this.video.pause();
+  }
+
+  // Some videos don't say how long they are, such as those a browser recorded. Going to
+  // the end tells.
+  async #measure() {
+    await new Promise((resolve) => {
+      this.video.addEventListener('durationchange', resolve, { once: true });
+      setTimeout(resolve, 5000);
+      this.video.currentTime = 1e7;
+    });
+    await this.restart();
+  }
+
+  // `part`: 0 is the beginning, 1 the end.
+  goTo(part) {
+    const { duration } = this.video;
+    if (Number.isFinite(duration)) this.video.currentTime = part * duration;
   }
 
   // Resolves once the first picture is there.

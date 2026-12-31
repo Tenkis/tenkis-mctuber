@@ -19,6 +19,11 @@ export class Mic {
     });
     if (turn !== this.turn) return stream.getTracks().forEach((t) => t.stop());
     this.stream = stream;
+    stream.getAudioTracks()[0].addEventListener('ended', () => {
+      if (this.stream !== stream) return;
+      this.stop();
+      this.onLost?.();
+    });
     this.context = new AudioContext();
     this.analyser = this.context.createAnalyser();
     this.analyser.fftSize = 1024;

@@ -1,6 +1,7 @@
 // Pixel editor for the four faces. "Normal" edits the skin itself; the other
 // three store only the pixels that differ from it.
 import { autoExpressions } from './auto-face.js';
+import { pen } from './pen.js';
 import { HEAD_SIDES, pack, readFace, unpack, writeFacePixel } from './skin-core.js';
 
 const SIZE = 280;
@@ -10,7 +11,7 @@ const fromHex = (hex) => pack(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 
 export class FaceEditor {
   constructor(canvas, { onEdit, onColor }) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = pen(canvas);
     this.onEdit = onEdit;
     this.onColor = onColor;
     this.target = 'normal';

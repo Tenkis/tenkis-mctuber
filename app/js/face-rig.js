@@ -8,6 +8,7 @@
 // Places and sizes are pixels of the skin on the 8 x 8 face: x from the left as we see
 // it, y from the top. `right` is the character's right eye, which we see on the left.
 import { clamp } from './solver.js';
+import { pen } from './pen.js';
 
 export const FINE = 64; // steps in one pixel of the skin
 export const PIECES = ['eye', 'pupil', 'closed', 'brow'];
@@ -162,7 +163,7 @@ export function canvasOf(picture, rev) {
   const known = canvases.get(picture);
   if (known?.rev === rev) return known.canvas;
   const canvas = Object.assign(document.createElement('canvas'), { width: picture.w, height: picture.h });
-  const ctx = canvas.getContext('2d');
+  const ctx = pen(canvas);
   picture.px.forEach((color, i) => {
     if (!color) return;
     ctx.fillStyle = color;
@@ -204,7 +205,7 @@ function put(ctx, rev, part, x, y, w = part.w, h = part.h) {
 
 const sheets = [];
 function sheet(i, smooth) {
-  const ctx = (sheets[i] ??= Object.assign(document.createElement('canvas'), { width: 8 * FINE, height: 8 * FINE }).getContext('2d'));
+  const ctx = (sheets[i] ??= pen(Object.assign(document.createElement('canvas'), { width: 8 * FINE, height: 8 * FINE })));
   ctx.clearRect(0, 0, 8 * FINE, 8 * FINE);
   ctx.imageSmoothingEnabled = smooth;
   return ctx;

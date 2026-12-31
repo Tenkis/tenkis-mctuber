@@ -807,6 +807,8 @@ test('every text exists in every language', () => {
   for (const key of used) assert.ok(WORDS[key], `missing text: ${key}`);
   // Why a camera or microphone didn't open, on Windows, a Mac and Linux.
   for (const device of ['cam', 'mic']) for (const problem of ['Missing', 'Busy', 'Denied', 'DeniedMac', 'DeniedLinux']) assert.ok(WORDS[device + problem], `missing text: ${device}${problem}`);
+  // Why a recording ended too early.
+  for (const cut of ['Disk', 'Graphics']) assert.ok(WORDS[`recordCut${cut}`], `missing text: ${cut}`);
 });
 
 // ---- server

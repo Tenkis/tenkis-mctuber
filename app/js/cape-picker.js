@@ -2,6 +2,7 @@
 // are loaded from Minecraft's server when this window is opened.
 import { t } from './i18n.js';
 import { el } from './rows.js';
+import { pen } from './pen.js';
 
 const AT_ONCE = 6;
 
@@ -48,7 +49,7 @@ export class CapePicker {
     const scale = image.naturalWidth / 64;
     const canvas = button.querySelector('canvas');
     Object.assign(canvas, { width: 10 * scale, height: 16 * scale });
-    canvas.getContext('2d').drawImage(image, scale, scale, 10 * scale, 16 * scale, 0, 0, 10 * scale, 16 * scale);
+    pen(canvas).drawImage(image, scale, scale, 10 * scale, 16 * scale, 0, 0, 10 * scale, 16 * scale);
   }
 
   #filter() {

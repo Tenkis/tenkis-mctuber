@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createCameraOut } = require('./camera-out.js');
 const { createServer } = require('./server.js');
+const { WebmFile } = require('./webm.js');
 
 const NAME = "Tenki's MCTuber";
 const PORT = 8420;
@@ -15,6 +16,8 @@ app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
+// After a crash of the graphics driver the character is to be drawn again, not refused.
+app.disableDomainBlockingFor3DAPIs();
 
 let studio = null;
 let output = null;
@@ -148,7 +151,7 @@ async function findBackground() {
   server.setBackground(name ? path.join(backgroundDir(), name) : null);
 }
 
-const IMAGES = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+const IMAGES = ['png', 'jpg', 'jpeg', 'jfif', 'webp', 'gif', 'avif', 'bmp'];
 const VIDEOS = ['mp4', 'webm'];
 
 async function pickBackground(label) {
@@ -288,7 +291,7 @@ async function fetchSkin(name) {
 
 // Recordings go to Videos/Tenki's MCTuber, one file at a time.
 const videoDir = () => path.join(app.getPath('videos'), NAME);
-let recording = null; // { file, handle }
+let recording = null; // { file, handle, webm, size, writing, broken }
 
 async function openRecording(ext) {
   if (!['mp4', 'webm'].includes(ext)) throw new Error('unknown video type');
@@ -299,14 +302,40 @@ async function openRecording(ext) {
   const day = [now.getFullYear(), two(now.getMonth() + 1), two(now.getDate())].join('-');
   const time = [now.getHours(), now.getMinutes(), now.getSeconds()].map(two).join('.');
   const file = path.join(videoDir(), `${day} ${time}.${ext}`);
-  recording = { file, handle: await fs.open(file, 'wx') };
+  recording = { file, handle: await fs.open(file, 'wx'), webm: ext === 'webm' ? new WebmFile() : null, size: 0, writing: Promise.resolve(), broken: false };
 }
 
+function writeRecording(bytes) {
+  const to = recording;
+  if (!to) return undefined;
+  const part = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  to.writing = to.writing.then(async () => {
+    const out = to.webm ? to.webm.add(part) : part;
+    await to.handle.writeFile(out);
+    to.size += out.length;
+  });
+  to.writing.catch(() => (to.broken = true));
+  return to.writing;
+}
+
+// Gives the file, or null if there is nothing in it.
 async function closeRecording() {
   const done = recording;
   recording = null;
-  await done?.handle.close();
-  return done?.file ?? null;
+  if (!done) return null;
+  const { file, handle, webm, writing } = done;
+  await writing.catch(() => {});
+  try {
+    const { tail, patches } = webm?.finish(!done.broken) ?? { tail: [], patches: [] };
+    if (tail.length) await handle.writeFile(tail);
+    for (const { at, bytes } of patches) await handle.write(bytes, 0, bytes.length, at);
+  } catch (err) {
+    console.error('the end of the recording is missing', err);
+  }
+  await handle.close();
+  if (done.size) return file;
+  await fs.rm(file).catch(() => {});
+  return null;
 }
 
 async function showVideo(name) {
@@ -370,7 +399,7 @@ if (!app.requestSingleInstanceLock()) {
     handle('fetch-cape', fetchCape);
     handle('fetch-skin', fetchSkin);
     handle('record-open', openRecording);
-    handle('record-write', (bytes) => recording?.handle.writeFile(bytes));
+    handle('record-write', writeRecording);
     handle('record-close', closeRecording);
     handle('show-video', showVideo);
     // Asking for the computer's sound comes with a picture: hand over our own

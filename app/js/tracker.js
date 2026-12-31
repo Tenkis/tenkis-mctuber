@@ -62,6 +62,7 @@ export class Tracker {
     this.video = this.camera; // or a recorded video
     this.focus = null; // only for recorded videos
     this.models = {};
+    this.stale = false; // some models are gone and have to be made again
     this.tune = tuning(0.5);
     this.running = false;
     this.neutralBlink = 0;
@@ -134,16 +135,42 @@ export class Tracker {
 
   async #create(Task, file, extra) {
     this.fileset ??= await FilesetResolver.forVisionTasks('/vendor/mp/wasm');
-    const create = (delegate) =>
-      Task.createFromOptions(this.fileset, {
+    const create = async (delegate) => {
+      const canvas = new OffscreenCanvas(1, 1);
+      let model = null;
+      let lost = false;
+      canvas.addEventListener('webglcontextlost', () => {
+        lost = true;
+        if (model) this.#drop(model);
+      });
+      model = await Task.createFromOptions(this.fileset, {
         baseOptions: { modelAssetPath: `/models/${file}`, delegate },
+        canvas,
         runningMode: 'VIDEO',
         ...extra,
       });
+      if (lost) throw new Error('the graphics driver started anew');
+      return model;
+    };
     return create('GPU').catch((err) => {
       console.warn(`${file}: no GPU, using the processor`, err);
       return create('CPU');
     });
+  }
+
+  // The graphics driver started anew: it crashed, or was updated. A model made before that
+  // finds nothing any more and doesn't say so.
+  #drop(model) {
+    const name = Object.keys(this.models).find((key) => this.models[key] === model);
+    if (name) delete this.models[name];
+    else if (this.people === model) this.people = null;
+    else return; // not in use any more
+    this.stale = true;
+    try {
+      model.close();
+    } catch (err) {
+      console.info('a lost model did not close:', err.message);
+    }
   }
 
   // Arms and body have a light model as well, for slow computers. It can be changed
@@ -160,7 +187,14 @@ export class Tracker {
     this.poseKind = kind;
   }
 
-  async loadModels() {
+  // One after the other, so that none is made twice.
+  loadModels() {
+    const before = this.loading ?? Promise.resolve();
+    return (this.loading = before.catch(() => {}).then(() => this.#loadMissing()));
+  }
+
+  async #loadMissing() {
+    this.stale = false;
     await this.#load('face', FaceLandmarker, 'face_landmarker.task', {
       outputFaceBlendshapes: true,
       outputFacialTransformationMatrixes: true,
@@ -382,6 +416,7 @@ export class Tracker {
   // must not pause tracking.
   #loop(turn) {
     if (turn !== this.turn) return;
+    if (this.stale) return void this.#renew(turn);
     let wait = 5;
     const { video } = this;
     // A paused video keeps its pose: the same picture, looked at now and then.
@@ -410,6 +445,20 @@ export class Tracker {
       wait = 1;
     }
     setTimeout(() => this.#loop(turn), wait);
+  }
+
+  // Makes the lost models again, once the driver has had a moment, and goes on.
+  async #renew(turn) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (turn !== this.turn) return;
+    try {
+      await this.loadModels();
+    } catch (err) {
+      if (turn !== this.turn) return;
+      this.stop();
+      return this.onLost?.(err);
+    }
+    this.#loop(turn);
   }
 
   // The one slider for everything, and what head and arms were set to apart from it.

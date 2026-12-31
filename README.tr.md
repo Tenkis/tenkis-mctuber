@@ -25,7 +25,7 @@ Minecraft skinin, webcam'inle hareket eder. Kendi karakterinle yayın aç, gör�
 
 ## Karakteri yayına ya da görüşmeye eklemek
 
-1. **OBS ya da Streamlabs, Tarayıcı kaynağı olarak (yayın için en iyisi):** **Yayın** bölümünde **Kopyala**'ya bas. OBS'te *Kaynaklar → + → Tarayıcı*'yı seç, adresi yapıştır (çoğu zaman `http://127.0.0.1:8420/overlay`) ve boyutu tuvalinle aynı yap, örneğin 1920 × 1080. Arka planı saydam gelir. MCTuber'da **OBS bağlı** yazısı çıkar.
+1. **OBS ya da Streamlabs, Tarayıcı kaynağı olarak (yayın için en iyisi):** **Yayın** bölümünde **Kopyala**'ya bas. OBS'te *Kaynaklar → + → Tarayıcı*'yı seç, adresi yapıştır (çoğu zaman `http://127.0.0.1:8420/overlay`) ve boyutu tuvalinle aynı yap, örneğin 1920 × 1080. Arka planı saydam gelir. MCTuber'da **OBS bağlı** yazısı çıkar. OBS'i MCTuber'dan önce açtıysan kaynak boş görünür: kaynağı seçip *Yenile*'ye bas. Özelliklerinde *Sahne etkin olduğunda tarayıcıyı yenile* işaretliyse OBS bunu sahneye her geçişte kendi yapar.
 2. **Discord, Zoom ya da Teams, kameran olarak:** Windows'ta **Yayın** bölümünde bir kez **Kamerayı kur**'a bas, sonra görüşmede kamera olarak *Tenki's MCTuber*'ı seç. Bunun için OBS gerekmez. Mac ve Linux'ta karakteri yukarıdaki gibi OBS'e ekle, OBS'te *Sanal Kamerayı Başlat*'a bas ve görüşmede OBS'in kamerasını seç.
 3. **Pencere paylaşabilen her uygulama:** **Çıkış penceresi**'ne bas ve o pencereyi paylaş. İçinde yalnızca karakter olur, arka plan seçmediysen yeşil görünür. OBS'te yeşili *Chroma Key* filtresiyle kaldırabilirsin.
 

@@ -2,6 +2,11 @@
 // has show(), which brings the control up to date.
 import { t } from './i18n.js';
 
+export const MAC = globalThis.mctuber?.system === 'darwin';
+// Ctrl, or on a Mac Command, is held.
+export const command = (e) => (MAC ? e.metaKey : e.ctrlKey);
+export const undoes = (e) => command(e) && e.key.toLowerCase() === 'z';
+
 // "50%", "1.5 s" or "90 ms", written the way each language does.
 export function amount(value, unit) {
   if (unit === 'dB') return `${value} dB`;

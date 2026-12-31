@@ -3,7 +3,8 @@
 import { faceParts } from './face-parts.js';
 import { buildRig, drawRig, FINE, isBlank, mirrored, MOST, PIECES, placeOf, resized, SHAPES, sprite } from './face-rig.js';
 import { t } from './i18n.js';
-import { choice, el, flag, slider, tint } from './rows.js';
+import { pen } from './pen.js';
+import { choice, el, flag, slider, tint, undoes } from './rows.js';
 import { readFace, unpack } from './skin-core.js';
 import { clamp } from './solver.js';
 
@@ -48,7 +49,7 @@ export class Designer {
       this.#showTests();
     });
     dialog.addEventListener('keydown', (e) => {
-      if (!e.ctrlKey || e.key.toLowerCase() !== 'z') return;
+      if (!undoes(e)) return;
       e.preventDefault();
       this.undo();
     });
@@ -290,7 +291,7 @@ export class Designer {
   #thumb(canvas) {
     const { rig } = this;
     const { part } = canvas.dataset;
-    const ctx = canvas.getContext('2d');
+    const ctx = pen(canvas);
     if (part === 'skin' || part === 'all') {
       Object.assign(canvas, { width: 64, height: 64 });
       this.#drawSkin(ctx, 64);
@@ -302,7 +303,7 @@ export class Designer {
     Object.assign(canvas, { width: 64, height: 64 });
     const face = part === 'closed' ? [0, 0, 0, 0, 1, 1, 0, 0] : STILL;
     const all = el('canvas', { width: 8 * FINE, height: 8 * FINE });
-    drawRig(all.getContext('2d'), { ...rig, eyes: part !== 'mouth', mouth: part === 'mouth', skin: null, cover: false, hide: '' }, face);
+    drawRig(pen(all), { ...rig, eyes: part !== 'mouth', mouth: part === 'mouth', skin: null, cover: false, hide: '' }, face);
     const [cx, cy] = part === 'closed' ? placeOf(rig, 'right', 'eye') : [x, y];
     ctx.drawImage(all, (cx - wide / 2) * FINE, (cy - wide / 2) * FINE, wide * FINE, wide * FINE, 0, 0, 64, 64);
   }
@@ -360,7 +361,7 @@ export class Designer {
     const cells = Math.max(picture.w, picture.h);
     const step = Math.max(4, Math.floor(640 / cells));
     canvas.width = canvas.height = cells * step;
-    const ctx = canvas.getContext('2d');
+    const ctx = pen(canvas);
     const [left, top] = [((cells - picture.w) / 2) * step, ((cells - picture.h) / 2) * step];
     if (this.part === 'skin') this.#drawSkin(ctx, canvas.width);
     picture.px.forEach((color, i) => {
@@ -387,7 +388,7 @@ export class Designer {
     if (this.skinDrawn !== this.skin) {
       this.skinDrawn = this.skin;
       this.skinCanvas = el('canvas', { width: n, height: n });
-      const small = this.skinCanvas.getContext('2d');
+      const small = pen(this.skinCanvas);
       for (let y = 0; y < n; y++) {
         for (let x = 0; x < n; x++) {
           small.fillStyle = this.#skinAt(x, y) ?? 'transparent';
@@ -401,7 +402,7 @@ export class Designer {
 
   #drawParts(ctx, wide, rig, face) {
     this.scratch ??= el('canvas', { width: 8 * FINE, height: 8 * FINE });
-    drawRig(this.scratch.getContext('2d'), rig, face);
+    drawRig(pen(this.scratch), rig, face);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.scratch, 0, 0, wide, wide);
   }
@@ -416,7 +417,7 @@ export class Designer {
       if (part === 'mouth' && rig.lips.style === 'paint') [face[3], face[6]] = [this.shape.match(/smile/i) ? 1 : this.shape.match(/frown/i) ? -1 : 0, this.shape.startsWith('open') ? 1 : 0];
     }
     const canvas = this.at.face;
-    const ctx = canvas.getContext('2d');
+    const ctx = pen(canvas);
     const wide = canvas.width;
     ctx.clearRect(0, 0, wide, wide);
     this.#drawSkin(ctx, wide);
@@ -445,7 +446,7 @@ export class Designer {
     canvas.addEventListener('pointerdown', (e) => {
       if (this.tool === 'pick' || e.altKey) {
         const box = canvas.getBoundingClientRect();
-        const [r, g, b] = canvas.getContext('2d').getImageData(((e.clientX - box.left) / box.width) * canvas.width, ((e.clientY - box.top) / box.height) * canvas.height, 1, 1).data;
+        const [r, g, b] = pen(canvas).getImageData(((e.clientX - box.left) / box.width) * canvas.width, ((e.clientY - box.top) / box.height) * canvas.height, 1, 1).data;
         return this.#setColor(`#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`);
       }
       if (!movable()) return;

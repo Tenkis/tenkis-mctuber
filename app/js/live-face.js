@@ -4,6 +4,7 @@
 import * as THREE from '/vendor/three/three.module.js';
 import { drawMouth, drawRig, FINE, lipsOf } from './face-rig.js';
 import { faceParts } from './face-parts.js';
+import { pen } from './pen.js';
 
 const SIZE = 8 * FINE;
 
@@ -14,7 +15,7 @@ export class LiveFace {
   constructor() {
     // Two layers side by side: on the face, and on the outer layer over it.
     this.canvas = Object.assign(document.createElement('canvas'), { width: 2 * SIZE, height: SIZE });
-    this.ctx = this.canvas.getContext('2d');
+    this.ctx = pen(this.canvas);
     this.texture = new THREE.CanvasTexture(this.canvas);
     Object.assign(this.texture, { magFilter: THREE.NearestFilter, minFilter: THREE.LinearFilter, generateMipmaps: false, colorSpace: THREE.SRGBColorSpace });
     this.material = new THREE.MeshPhongMaterial({ map: this.texture, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
@@ -28,7 +29,7 @@ export class LiveFace {
     });
     // The face made in the designer lies just above.
     this.rigCanvas = Object.assign(document.createElement('canvas'), { width: 8 * FINE, height: 8 * FINE });
-    this.rigCtx = this.rigCanvas.getContext('2d');
+    this.rigCtx = pen(this.rigCanvas);
     this.rigTexture = Object.assign(new THREE.CanvasTexture(this.rigCanvas), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
     this.rigMaterial = new THREE.MeshPhongMaterial({ map: this.rigTexture, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -6 });
     this.rigSheet = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), this.rigMaterial);
